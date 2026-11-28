@@ -344,9 +344,21 @@ internal static class KiddoSetupProgram
     [DllImport("user32.dll")]
     private static extern bool SetProcessDPIAware();
 
+    [DllImport("user32.dll")]
+    private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
+
     [STAThread]
     private static int Main(string[] args)
     {
+        try
+        {
+            if (!SetProcessDpiAwarenessContext(new IntPtr(-4))) SetProcessDPIAware();
+        }
+        catch
+        {
+            try { SetProcessDPIAware(); } catch { }
+        }
+
         // Headless --silent mode for automated testing & `kiddo upgrade`
         if (Array.IndexOf(args, "--silent") >= 0)
         {
@@ -375,7 +387,6 @@ internal static class KiddoSetupProgram
             );
         }
 
-        try { SetProcessDPIAware(); } catch { }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new SetupWizardForm());
@@ -525,20 +536,127 @@ internal static class InstallerEngine
     }
 }
 
+internal sealed class ModernCheckRow : Control
+{
+    public bool Checked { get; set; }
+    private bool _hover;
+
+    public ModernCheckRow(string text, bool isChecked, Point loc, int width)
+    {
+        Text = text;
+        Checked = isChecked;
+        Location = loc;
+        Size = new Size(width, 28);
+        Cursor = Cursors.Hand;
+        DoubleBuffered = true;
+        Font = new Font("Segoe UI", 9.5f);
+        ForeColor = Color.FromArgb(204, 204, 204);
+        BackColor = Color.FromArgb(31, 31, 31);
+    }
+
+    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnClick(EventArgs e) { Checked = !Checked; Invalidate(); base.OnClick(e); }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        Graphics g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+        Rectangle box = new Rectangle(2, 5, 17, 17);
+        using (GraphicsPath gp = RoundedRect(box, 4))
+        {
+            if (Checked)
+            {
+                using (SolidBrush br = new SolidBrush(Color.FromArgb(124, 58, 237))) g.FillPath(br, gp);
+                using (Pen p = new Pen(Color.White, 1.8f))
+                {
+                    p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; p.LineJoin = LineJoin.Round;
+                    g.DrawLines(p, new[] { new PointF(5.5f, 13.5f), new PointF(9.0f, 17.0f), new PointF(15.0f, 9.5f) });
+                }
+            }
+            else
+            {
+                using (SolidBrush br = new SolidBrush(Color.FromArgb(38, 38, 38))) g.FillPath(br, gp);
+                using (Pen p = new Pen(_hover ? Color.FromArgb(124, 58, 237) : Color.FromArgb(72, 72, 72), 1.2f)) g.DrawPath(p, gp);
+            }
+        }
+
+        Color fg = _hover ? Color.White : ForeColor;
+        TextRenderer.DrawText(g, Text, Font, new Rectangle(28, 3, Width - 30, 22), fg,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+    }
+
+    internal static GraphicsPath RoundedRect(Rectangle r, int radius)
+    {
+        int d = radius * 2;
+        GraphicsPath gp = new GraphicsPath();
+        gp.AddArc(r.X, r.Y, d, d, 180, 90);
+        gp.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        gp.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        gp.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        gp.CloseFigure();
+        return gp;
+    }
+}
+
+internal sealed class ModernProgressBar : Control
+{
+    private int _value;
+    public int Value
+    {
+        get { return _value; }
+        set { _value = Math.Max(0, Math.Min(100, value)); Invalidate(); }
+    }
+
+    public ModernProgressBar(Point loc, Size size)
+    {
+        Location = loc;
+        Size = size;
+        DoubleBuffered = true;
+        BackColor = Color.FromArgb(31, 31, 31);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        Graphics g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        Rectangle track = new Rectangle(0, 0, Width - 1, Height - 1);
+        using (GraphicsPath gp = ModernCheckRow.RoundedRect(track, Height / 2))
+        using (SolidBrush bg = new SolidBrush(Color.FromArgb(46, 46, 46)))
+            g.FillPath(bg, gp);
+
+        if (_value > 0)
+        {
+            int w = Math.Max(Height, (int)((Width - 1) * (_value / 100.0)));
+            Rectangle fill = new Rectangle(0, 0, w, Height - 1);
+            using (GraphicsPath gp = ModernCheckRow.RoundedRect(fill, Height / 2))
+            using (SolidBrush br = new SolidBrush(Color.FromArgb(124, 58, 237)))
+                g.FillPath(br, gp);
+        }
+    }
+}
+
 internal sealed class SetupWizardForm : Form
 {
-    private static readonly Color BgDark = Color.FromArgb(20, 20, 31);
-    private static readonly Color BgCard = Color.FromArgb(30, 31, 46);
-    private static readonly Color BgInput = Color.FromArgb(38, 40, 58);
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private static readonly Color BgSidebar = Color.FromArgb(24, 24, 24);
+    private static readonly Color BgCanvas = Color.FromArgb(31, 31, 31);
+    private static readonly Color BgSurface = Color.FromArgb(37, 37, 38);
+    private static readonly Color BorderLine = Color.FromArgb(46, 46, 46);
     private static readonly Color AccentPurple = Color.FromArgb(124, 58, 237);
     private static readonly Color AccentHover = Color.FromArgb(139, 92, 246);
-    private static readonly Color FgTitle = Color.FromArgb(242, 244, 255);
-    private static readonly Color FgBody = Color.FromArgb(182, 188, 214);
-    private static readonly Color FgMuted = Color.FromArgb(118, 124, 156);
+    private static readonly Color FgTitle = Color.FromArgb(243, 243, 243);
+    private static readonly Color FgBody = Color.FromArgb(204, 204, 204);
+    private static readonly Color FgMuted = Color.FromArgb(133, 133, 133);
 
     private int _step = 0;
     private Image _logoImg;
 
+    private readonly Panel _sidebar;
     private readonly Panel _contentHost;
     private readonly Panel _pageWelcome;
     private readonly Panel _pageOptions;
@@ -546,17 +664,17 @@ internal sealed class SetupWizardForm : Form
     private readonly Panel _pageFinish;
 
     private TextBox _dirBox;
-    private CheckBox _chkPath;
-    private CheckBox _chkAssoc;
-    private CheckBox _chkShortcuts;
-    private CheckBox _chkVSCode;
+    private ModernCheckRow _chkPath;
+    private ModernCheckRow _chkAssoc;
+    private ModernCheckRow _chkShortcuts;
+    private ModernCheckRow _chkVSCode;
 
-    private ProgressBar _progressBar;
+    private ModernProgressBar _progressBar;
     private TextBox _logBox;
     private Label _progressTitle;
 
-    private CheckBox _chkLaunchIDE;
-    private CheckBox _chkOpenExamples;
+    private ModernCheckRow _chkLaunchIDE;
+    private ModernCheckRow _chkOpenExamples;
 
     private readonly Button _btnBack;
     private readonly Button _btnNext;
@@ -566,58 +684,39 @@ internal sealed class SetupWizardForm : Form
 
     internal SetupWizardForm()
     {
-        Text = "KIDDO v" + KiddoSetupProgram.VERSION + " Setup";
-        ClientSize = new Size(660, 460);
+        Text = "KIDDO Setup";
+        ClientSize = new Size(680, 440);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        BackColor = BgDark;
+        BackColor = BgCanvas;
         ForeColor = FgTitle;
         Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+        DoubleBuffered = true;
 
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         LoadEmbeddedLogo();
 
-        // Top Brand Header
-        Panel header = new Panel { Dock = DockStyle.Top, Height = 76, BackColor = Color.FromArgb(16, 16, 25) };
-        PictureBox pic = new PictureBox
-        {
-            Image = _logoImg,
-            SizeMode = PictureBoxSizeMode.Zoom,
-            Location = new Point(24, 14),
-            Size = new Size(48, 48),
-            BackColor = Color.Transparent
-        };
-        Label hTitle = new Label
-        {
-            Text = "KIDDO Programming Language",
-            Font = new Font("Segoe UI Semibold", 14f, FontStyle.Bold),
-            ForeColor = FgTitle,
-            AutoSize = true,
-            Location = new Point(84, 14)
-        };
-        Label hSub = new Label
-        {
-            Text = "Language Engine  •  Bytecode Compiler  •  KIDDO Studio IDE  •  VS Code Support",
-            Font = new Font("Segoe UI", 9f),
-            ForeColor = FgMuted,
-            AutoSize = true,
-            Location = new Point(86, 43)
-        };
-        header.Controls.AddRange(new Control[] { pic, hTitle, hSub });
+        // Left Stepper Sidebar (VS Code Dark Modern #181818)
+        _sidebar = new Panel { Dock = DockStyle.Left, Width = 196, BackColor = BgSidebar };
+        _sidebar.Paint += PaintSidebar;
 
-        // Bottom Navigation Bar
-        Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 58, BackColor = Color.FromArgb(16, 16, 25) };
-        _btnCancel = MakeButton("Cancel", false, new Point(342, 13));
-        _btnBack = MakeButton("< Back", false, new Point(444, 13));
-        _btnNext = MakeButton("Next >", true, new Point(546, 13));
+        // Bottom Action Footer (#181818 with 1px top hairline)
+        Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 58, BackColor = BgSidebar };
+        footer.Paint += (s, e) =>
+        {
+            using (Pen p = new Pen(BorderLine)) e.Graphics.DrawLine(p, 0, 0, footer.Width, 0);
+        };
+        _btnCancel = MakeButton("Cancel", false, new Point(360, 13));
+        _btnBack = MakeButton("Back", false, new Point(462, 13));
+        _btnNext = MakeButton("Next", true, new Point(564, 13));
 
         _btnCancel.Click += (s, e) => Close();
         _btnBack.Click += (s, e) => ShowStep(_step - 1);
         _btnNext.Click += OnNextClicked;
         footer.Controls.AddRange(new Control[] { _btnCancel, _btnBack, _btnNext });
 
-        _contentHost = new Panel { Dock = DockStyle.Fill, BackColor = BgDark, Padding = new Padding(26, 20, 26, 16) };
+        _contentHost = new Panel { Dock = DockStyle.Fill, BackColor = BgCanvas, Padding = new Padding(34, 30, 34, 20) };
 
         _pageWelcome = BuildWelcomePage();
         _pageOptions = BuildOptionsPage();
@@ -627,9 +726,61 @@ internal sealed class SetupWizardForm : Form
         _contentHost.Controls.AddRange(new Control[] { _pageWelcome, _pageOptions, _pageProgress, _pageFinish });
         Controls.Add(_contentHost);
         Controls.Add(footer);
-        Controls.Add(header);
+        Controls.Add(_sidebar);
 
         ShowStep(0);
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        try
+        {
+            int dark = 1;
+            DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int));
+        }
+        catch { }
+    }
+
+    private void PaintSidebar(object sender, PaintEventArgs e)
+    {
+        Graphics g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+        using (Pen p = new Pen(BorderLine)) g.DrawLine(p, _sidebar.Width - 1, 0, _sidebar.Width - 1, _sidebar.Height);
+
+        if (_logoImg != null)
+            g.DrawImage(_logoImg, new Rectangle(24, 28, 38, 38));
+
+        TextRenderer.DrawText(g, "KIDDO", new Font("Segoe UI Semibold", 13f, FontStyle.Bold),
+            new Point(72, 26), FgTitle);
+        TextRenderer.DrawText(g, "v" + KiddoSetupProgram.VERSION, new Font("Segoe UI", 8.5f),
+            new Point(73, 49), FgMuted);
+
+        string[] steps = { "Welcome", "Options", "Installing", "Complete" };
+        int y = 108;
+        for (int i = 0; i < steps.Length; i++)
+        {
+            bool active = (i == _step);
+            bool done = (i < _step);
+            if (active)
+            {
+                using (SolidBrush br = new SolidBrush(Color.FromArgb(36, 36, 40)))
+                    g.FillRectangle(br, 12, y - 5, _sidebar.Width - 25, 30);
+                using (SolidBrush bar = new SolidBrush(AccentPurple))
+                    g.FillRectangle(bar, 12, y - 5, 3, 30);
+            }
+
+            Color dotCol = active ? AccentPurple : (done ? Color.FromArgb(115, 201, 145) : Color.FromArgb(72, 72, 72));
+            using (SolidBrush db = new SolidBrush(dotCol))
+                g.FillEllipse(db, 26, y + 5, 8, 8);
+
+            Color txtCol = active ? FgTitle : (done ? FgBody : FgMuted);
+            TextRenderer.DrawText(g, steps[i], new Font("Segoe UI", 9.5f, active ? FontStyle.Bold : FontStyle.Regular),
+                new Point(44, y), txtCol);
+            y += 38;
+        }
     }
 
     private void LoadEmbeddedLogo()
@@ -650,65 +801,106 @@ internal sealed class SetupWizardForm : Form
         {
             Text = text,
             Location = loc,
-            Size = new Size(92, 32),
+            Size = new Size(92, 31),
             FlatStyle = FlatStyle.Flat,
-            BackColor = primary ? AccentPurple : BgCard,
+            BackColor = primary ? AccentPurple : BgSurface,
             ForeColor = FgTitle,
             Font = new Font("Segoe UI Semibold", 9.5f),
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
+            UseVisualStyleBackColor = false
         };
         b.FlatAppearance.BorderSize = primary ? 0 : 1;
-        b.FlatAppearance.BorderColor = Color.FromArgb(52, 55, 80);
-        b.FlatAppearance.MouseOverBackColor = primary ? AccentHover : Color.FromArgb(44, 46, 68);
+        b.FlatAppearance.BorderColor = BorderLine;
+        b.FlatAppearance.MouseOverBackColor = primary ? AccentHover : Color.FromArgb(52, 52, 56);
+        b.EnabledChanged += (s, e) =>
+        {
+            if (b.Enabled)
+            {
+                b.BackColor = primary ? AccentPurple : BgSurface;
+                b.ForeColor = FgTitle;
+            }
+            else
+            {
+                b.BackColor = Color.FromArgb(30, 30, 30);
+                b.ForeColor = Color.FromArgb(88, 88, 88);
+            }
+        };
         return b;
     }
 
     private Panel BuildWelcomePage()
     {
-        Panel p = new Panel { Dock = DockStyle.Fill, BackColor = BgDark };
-        PictureBox hero = new PictureBox
-        {
-            Image = _logoImg,
-            SizeMode = PictureBoxSizeMode.Zoom,
-            Location = new Point(16, 26),
-            Size = new Size(124, 124)
-        };
+        Panel p = new Panel { Dock = DockStyle.Fill, BackColor = BgCanvas };
         Label title = new Label
         {
-            Text = "Welcome to KIDDO v" + KiddoSetupProgram.VERSION + " Setup",
-            Font = new Font("Segoe UI Semibold", 16f, FontStyle.Bold),
+            Text = "Install KIDDO",
+            Font = new Font("Segoe UI Semibold", 17f, FontStyle.Bold),
             ForeColor = FgTitle,
             AutoSize = true,
-            Location = new Point(166, 18)
+            Location = new Point(0, 0)
+        };
+        Label sub = new Label
+        {
+            Text = "Read it like English. Run anything for real.",
+            Font = new Font("Segoe UI", 10f),
+            ForeColor = FgMuted,
+            AutoSize = true,
+            Location = new Point(2, 36)
         };
         Label desc = new Label
         {
-            Text = "Read it like English. Run anything for real.\n\n"
-                 + "This wizard will set up everything you need to write, debug,\n"
-                 + "compile, and ship KIDDO (.kid) programs on Windows:\n\n"
-                 + "  ✓  Global 'kiddo' Compiler, Optimizer & Bytecode VM\n"
-                 + "  ✓  KIDDO Studio — Standalone Dark Modern Desktop IDE\n"
-                 + "  ✓  VS Code Extension (.kid purple 'K' icons & Run button)\n"
-                 + "  ✓  Official Packages & Interactive Step Debugger",
-            Font = new Font("Segoe UI", 10f),
+            Text = "Setup will install the KIDDO language compiler, bytecode VM,\n"
+                 + "Kiddo Studio IDE, and Visual Studio Code extension.",
+            Font = new Font("Segoe UI", 9.5f),
             ForeColor = FgBody,
             AutoSize = true,
-            Location = new Point(168, 58)
+            Location = new Point(2, 78)
         };
-        p.Controls.AddRange(new Control[] { hero, title, desc });
+
+        Panel card = new Panel
+        {
+            Location = new Point(2, 146),
+            Size = new Size(410, 108),
+            BackColor = BgSidebar
+        };
+        card.Paint += (s, e) =>
+        {
+            using (Pen pen = new Pen(BorderLine)) e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
+        };
+        Label info = new Label
+        {
+            Text = "CLI Commands       kiddo, kid\n"
+                 + "Desktop IDE        KiddoStudio.exe\n"
+                 + "License            MIT Open Source",
+            Font = new Font("Consolas", 9f),
+            ForeColor = FgBody,
+            AutoSize = true,
+            Location = new Point(16, 18)
+        };
+        card.Controls.Add(info);
+
+        p.Controls.AddRange(new Control[] { title, sub, desc, card });
         return p;
     }
 
     private Panel BuildOptionsPage()
     {
-        Panel p = new Panel { Dock = DockStyle.Fill, BackColor = BgDark };
-        Label lblDir = new Label
+        Panel p = new Panel { Dock = DockStyle.Fill, BackColor = BgCanvas };
+        Label title = new Label
         {
-            Text = "Destination Folder:",
-            Font = new Font("Segoe UI Semibold", 10f),
+            Text = "Location & Options",
+            Font = new Font("Segoe UI Semibold", 15f, FontStyle.Bold),
             ForeColor = FgTitle,
             AutoSize = true,
-            Location = new Point(4, 6)
+            Location = new Point(0, 0)
+        };
+        Label lblDir = new Label
+        {
+            Text = "Install folder",
+            Font = new Font("Segoe UI", 9f),
+            ForeColor = FgMuted,
+            AutoSize = true,
+            Location = new Point(2, 42)
         };
         string defaultDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -717,15 +909,15 @@ internal sealed class SetupWizardForm : Form
         _dirBox = new TextBox
         {
             Text = defaultDir,
-            Location = new Point(6, 32),
-            Size = new Size(492, 27),
-            BackColor = BgInput,
+            Location = new Point(2, 64),
+            Size = new Size(320, 27),
+            BackColor = BgSidebar,
             ForeColor = FgTitle,
             BorderStyle = BorderStyle.FixedSingle,
-            Font = new Font("Consolas", 10f)
+            Font = new Font("Consolas", 9.5f)
         };
-        Button btnBrowse = MakeButton("Browse...", false, new Point(508, 29));
-        btnBrowse.Size = new Size(90, 29);
+        Button btnBrowse = MakeButton("Browse...", false, new Point(330, 62));
+        btnBrowse.Size = new Size(84, 27);
         btnBrowse.Click += (s, e) =>
         {
             using (FolderBrowserDialog fbd = new FolderBrowserDialog { SelectedPath = _dirBox.Text })
@@ -734,67 +926,38 @@ internal sealed class SetupWizardForm : Form
             }
         };
 
-        Label lblOpts = new Label
-        {
-            Text = "Setup Options:",
-            Font = new Font("Segoe UI Semibold", 10f),
-            ForeColor = FgTitle,
-            AutoSize = true,
-            Location = new Point(4, 78)
-        };
+        _chkPath = new ModernCheckRow("Add 'kiddo' and 'kid' to Windows PATH", true, new Point(2, 118), 410);
+        _chkAssoc = new ModernCheckRow("Associate .kid files with KIDDO Studio", true, new Point(2, 152), 410);
+        _chkShortcuts = new ModernCheckRow("Create Desktop and Start Menu shortcuts", true, new Point(2, 186), 410);
+        _chkVSCode = new ModernCheckRow("Install VS Code extension (ItzAjx.kiddo-lang)", true, new Point(2, 220), 410);
 
-        _chkPath = MakeCheck("Add 'kiddo' Compiler & CLI to Windows PATH (recommended)", new Point(10, 108), true);
-        _chkAssoc = MakeCheck("Associate '.kid' files with the KIDDO Purple 'K' icon in File Explorer", new Point(10, 142), true);
-        _chkShortcuts = MakeCheck("Create Desktop & Start Menu shortcuts for KIDDO Studio IDE", new Point(10, 176), true);
-        _chkVSCode = MakeCheck("Install KIDDO Language Support (.kid) into Visual Studio Code", new Point(10, 210), true);
-
-        p.Controls.AddRange(new Control[] { lblDir, _dirBox, btnBrowse, lblOpts, _chkPath, _chkAssoc, _chkShortcuts, _chkVSCode });
+        p.Controls.AddRange(new Control[] { title, lblDir, _dirBox, btnBrowse, _chkPath, _chkAssoc, _chkShortcuts, _chkVSCode });
         return p;
-    }
-
-    private CheckBox MakeCheck(string text, Point loc, bool isChecked)
-    {
-        return new CheckBox
-        {
-            Text = "  " + text,
-            Checked = isChecked,
-            AutoSize = true,
-            Location = loc,
-            ForeColor = FgBody,
-            Font = new Font("Segoe UI", 10f)
-        };
     }
 
     private Panel BuildProgressPage()
     {
-        Panel p = new Panel { Dock = DockStyle.Fill, BackColor = BgDark };
+        Panel p = new Panel { Dock = DockStyle.Fill, BackColor = BgCanvas };
         _progressTitle = new Label
         {
             Text = "Installing KIDDO...",
-            Font = new Font("Segoe UI Semibold", 11.5f),
+            Font = new Font("Segoe UI Semibold", 15f, FontStyle.Bold),
             ForeColor = FgTitle,
             AutoSize = true,
-            Location = new Point(4, 6)
+            Location = new Point(0, 0)
         };
-        _progressBar = new ProgressBar
-        {
-            Location = new Point(6, 38),
-            Size = new Size(594, 22),
-            Minimum = 0,
-            Maximum = 100,
-            Value = 0
-        };
+        _progressBar = new ModernProgressBar(new Point(2, 46), new Size(412, 8));
         _logBox = new TextBox
         {
             Multiline = true,
             ReadOnly = true,
             ScrollBars = ScrollBars.Vertical,
-            BackColor = Color.FromArgb(16, 16, 25),
-            ForeColor = FgBody,
+            BackColor = BgSidebar,
+            ForeColor = FgMuted,
             BorderStyle = BorderStyle.FixedSingle,
-            Font = new Font("Consolas", 9f),
-            Location = new Point(6, 72),
-            Size = new Size(594, 206)
+            Font = new Font("Consolas", 8.5f),
+            Location = new Point(2, 72),
+            Size = new Size(412, 210)
         };
         p.Controls.AddRange(new Control[] { _progressTitle, _progressBar, _logBox });
         return p;
@@ -802,36 +965,27 @@ internal sealed class SetupWizardForm : Form
 
     private Panel BuildFinishPage()
     {
-        Panel p = new Panel { Dock = DockStyle.Fill, BackColor = BgDark };
-        PictureBox hero = new PictureBox
-        {
-            Image = _logoImg,
-            SizeMode = PictureBoxSizeMode.Zoom,
-            Location = new Point(16, 26),
-            Size = new Size(116, 116)
-        };
+        Panel p = new Panel { Dock = DockStyle.Fill, BackColor = BgCanvas };
         Label title = new Label
         {
-            Text = "KIDDO is Ready to Go!",
-            Font = new Font("Segoe UI Semibold", 16f, FontStyle.Bold),
-            ForeColor = Color.FromArgb(158, 206, 106),
+            Text = "KIDDO is installed",
+            Font = new Font("Segoe UI Semibold", 17f, FontStyle.Bold),
+            ForeColor = FgTitle,
             AutoSize = true,
-            Location = new Point(160, 20)
+            Location = new Point(0, 0)
         };
         Label sub = new Label
         {
-            Text = "KIDDO Language, Bytecode Compiler, KIDDO Studio IDE,\n"
-                 + "and VS Code integration have been installed on your PC.\n\n"
-                 + "In any terminal, run:   kiddo myfile.kid   or   kiddo ide",
-            Font = new Font("Segoe UI", 10f),
-            ForeColor = FgBody,
+            Text = "Run 'kiddo myfile.kid' or 'kid studio' from any terminal.",
+            Font = new Font("Segoe UI", 9.5f),
+            ForeColor = FgMuted,
             AutoSize = true,
-            Location = new Point(162, 60)
+            Location = new Point(2, 38)
         };
-        _chkLaunchIDE = MakeCheck("Launch KIDDO Studio IDE now", new Point(164, 158), true);
-        _chkOpenExamples = MakeCheck("Open KIDDO Examples folder", new Point(164, 192), false);
+        _chkLaunchIDE = new ModernCheckRow("Launch KIDDO Studio", true, new Point(2, 92), 400);
+        _chkOpenExamples = new ModernCheckRow("Open Examples folder", false, new Point(2, 128), 400);
 
-        p.Controls.AddRange(new Control[] { hero, title, sub, _chkLaunchIDE, _chkOpenExamples });
+        p.Controls.AddRange(new Control[] { title, sub, _chkLaunchIDE, _chkOpenExamples });
         return p;
     }
 
@@ -842,11 +996,12 @@ internal sealed class SetupWizardForm : Form
         _pageOptions.Visible = (step == 1);
         _pageProgress.Visible = (step == 2);
         _pageFinish.Visible = (step == 3);
+        _sidebar.Invalidate();
 
         if (step == 0)
         {
             _btnBack.Enabled = false;
-            _btnNext.Text = "Next >";
+            _btnNext.Text = "Next";
             _btnNext.Enabled = true;
         }
         else if (step == 1)
