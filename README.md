@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/kiddo-128.png" width="110" height="110" alt="KIDDO Logo">
+  <img src="https://raw.githubusercontent.com/lonewolfFSD/kiddo-lang/main/assets/kiddo-128.png" width="110" height="110" alt="KIDDO Logo">
 </p>
 
 <h1 align="center">KIDDO Programming Language</h1>
@@ -10,9 +10,14 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/lonewolfFSD/kiddo-lang/releases/latest"><img src="https://img.shields.io/badge/Windows%20Setup-v1.0.1%20(.exe)-2ea043?logo=windows" alt="Windows Setup Wizard"></a>
+  <a href="https://pypi.org/project/kiddo-lang/"><img src="https://img.shields.io/badge/PyPI-pip%20install%20kiddo--lang-3775a9?logo=pypi&logoColor=white" alt="PyPI"></a>
   <a href="https://marketplace.visualstudio.com/items?itemName=ItzAjx.kiddo-lang"><img src="https://img.shields.io/badge/VS%20Code%20Marketplace-ItzAjx.kiddo--lang-7c3aed?logo=visualstudiocode" alt="VS Code Marketplace"></a>
-  <a href="dist/releases/KIDDO-Setup-v1.0.1.exe"><img src="https://img.shields.io/badge/Windows%20Setup-v1.0.1%20(.exe)-2ea043?logo=windows" alt="Windows Setup Wizard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lonewolfFSD/kiddo-lang/main/assets/kiddo-demo.gif" width="880" alt="KIDDO Studio & Optimizing Bytecode VM Demo">
 </p>
 
 ---
@@ -30,13 +35,18 @@ Most languages force beginners to memorize cryptic ceremony before writing their
 ## Installation
 
 ### Option 1 — Windows Graphical Setup Wizard (Recommended)
-1. Download **[`KIDDO-Setup-v1.0.1.exe`](dist/releases/KIDDO-Setup-v1.0.1.exe)**.
+1. Download **[`KIDDO-Setup-v1.0.1.exe`](https://github.com/lonewolfFSD/kiddo-lang/releases/download/v1.0.1/KIDDO-Setup-v1.0.1.exe)** from [GitHub Releases](https://github.com/lonewolfFSD/kiddo-lang/releases/latest).
 2. Run the wizard — it installs the `kiddo` compiler & CLI onto your `PATH`, associates `.kid` files with the KIDDO purple **`K`** icon, creates a **KIDDO Studio** desktop shortcut, and installs the VS Code extension automatically.
 
-### Option 2 — Visual Studio Code Extension
+### Option 2 — Install via `pip` (Windows / macOS / Linux)
+```bash
+pip install kiddo-lang
+```
+
+### Option 3 — Visual Studio Code Extension
 Search **`KIDDO`** (or `ItzAjx.kiddo-lang`) in the VS Code Extensions tab, or install from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ItzAjx.kiddo-lang).
 
-### Option 3 — Install from Source (Windows / macOS / Linux)
+### Option 4 — Install from Source
 Requires **Python 3.10+**:
 ```bash
 git clone https://github.com/lonewolfFSD/kiddo-lang.git
