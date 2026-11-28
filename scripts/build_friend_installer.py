@@ -685,7 +685,8 @@ internal sealed class SetupWizardForm : Form
     internal SetupWizardForm()
     {
         Text = "KIDDO Setup";
-        ClientSize = new Size(680, 440);
+        AutoScaleMode = AutoScaleMode.None;
+        ClientSize = new Size(700, 460);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -701,22 +702,36 @@ internal sealed class SetupWizardForm : Form
         _sidebar = new Panel { Dock = DockStyle.Left, Width = 196, BackColor = BgSidebar };
         _sidebar.Paint += PaintSidebar;
 
-        // Bottom Action Footer (#181818 with 1px top hairline)
-        Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 58, BackColor = BgSidebar };
+        // Bottom Action Footer (spans full width below sidebar & content, right-anchored buttons!)
+        Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 58, BackColor = BgSidebar, Padding = new Padding(20, 13, 20, 13) };
         footer.Paint += (s, e) =>
         {
             using (Pen p = new Pen(BorderLine)) e.Graphics.DrawLine(p, 0, 0, footer.Width, 0);
         };
-        _btnCancel = MakeButton("Cancel", false, new Point(360, 13));
-        _btnBack = MakeButton("Back", false, new Point(462, 13));
-        _btnNext = MakeButton("Next", true, new Point(564, 13));
+
+        _btnNext = MakeButton("Next", true, Point.Empty);
+        _btnBack = MakeButton("Back", false, Point.Empty);
+        _btnCancel = MakeButton("Cancel", false, Point.Empty);
 
         _btnCancel.Click += (s, e) => Close();
         _btnBack.Click += (s, e) => ShowStep(_step - 1);
         _btnNext.Click += OnNextClicked;
-        footer.Controls.AddRange(new Control[] { _btnCancel, _btnBack, _btnNext });
 
-        _contentHost = new Panel { Dock = DockStyle.Fill, BackColor = BgCanvas, Padding = new Padding(34, 30, 34, 20) };
+        FlowLayoutPanel btnFlow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Right,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            AutoSize = true,
+            BackColor = BgSidebar
+        };
+        _btnNext.Margin = new Padding(8, 0, 0, 0);
+        _btnBack.Margin = new Padding(8, 0, 0, 0);
+        _btnCancel.Margin = new Padding(0);
+        btnFlow.Controls.AddRange(new Control[] { _btnNext, _btnBack, _btnCancel });
+        footer.Controls.Add(btnFlow);
+
+        _contentHost = new Panel { Dock = DockStyle.Fill, BackColor = BgCanvas, Padding = new Padding(32, 28, 32, 18) };
 
         _pageWelcome = BuildWelcomePage();
         _pageOptions = BuildOptionsPage();
@@ -724,9 +739,10 @@ internal sealed class SetupWizardForm : Form
         _pageFinish = BuildFinishPage();
 
         _contentHost.Controls.AddRange(new Control[] { _pageWelcome, _pageOptions, _pageProgress, _pageFinish });
+        // WinForms Dock order: Fill first, then Left, then Bottom so Footer spans full 700px bottom!
         Controls.Add(_contentHost);
-        Controls.Add(footer);
         Controls.Add(_sidebar);
+        Controls.Add(footer);
 
         ShowStep(0);
     }
@@ -860,7 +876,8 @@ internal sealed class SetupWizardForm : Form
         Panel card = new Panel
         {
             Location = new Point(2, 146),
-            Size = new Size(410, 108),
+            Size = new Size(436, 108),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             BackColor = BgSidebar
         };
         card.Paint += (s, e) =>
@@ -869,13 +886,13 @@ internal sealed class SetupWizardForm : Form
         };
         Label info = new Label
         {
-            Text = "CLI Commands       kiddo, kid\n"
-                 + "Desktop IDE        KiddoStudio.exe\n"
-                 + "License            MIT Open Source",
-            Font = new Font("Consolas", 9f),
+            Text = "CLI Commands     kiddo, kid\n"
+                 + "Desktop IDE      KiddoStudio.exe\n"
+                 + "License          MIT Open Source",
+            Font = new Font("Consolas", 9.5f),
             ForeColor = FgBody,
             AutoSize = true,
-            Location = new Point(16, 18)
+            Location = new Point(18, 20)
         };
         card.Controls.Add(info);
 
@@ -910,14 +927,16 @@ internal sealed class SetupWizardForm : Form
         {
             Text = defaultDir,
             Location = new Point(2, 64),
-            Size = new Size(320, 27),
+            Size = new Size(342, 27),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             BackColor = BgSidebar,
             ForeColor = FgTitle,
             BorderStyle = BorderStyle.FixedSingle,
             Font = new Font("Consolas", 9.5f)
         };
-        Button btnBrowse = MakeButton("Browse...", false, new Point(330, 62));
-        btnBrowse.Size = new Size(84, 27);
+        Button btnBrowse = MakeButton("Browse...", false, new Point(352, 62));
+        btnBrowse.Size = new Size(86, 27);
+        btnBrowse.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnBrowse.Click += (s, e) =>
         {
             using (FolderBrowserDialog fbd = new FolderBrowserDialog { SelectedPath = _dirBox.Text })
@@ -946,7 +965,8 @@ internal sealed class SetupWizardForm : Form
             AutoSize = true,
             Location = new Point(0, 0)
         };
-        _progressBar = new ModernProgressBar(new Point(2, 46), new Size(412, 8));
+        _progressBar = new ModernProgressBar(new Point(2, 46), new Size(436, 8));
+        _progressBar.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         _logBox = new TextBox
         {
             Multiline = true,
@@ -957,7 +977,8 @@ internal sealed class SetupWizardForm : Form
             BorderStyle = BorderStyle.FixedSingle,
             Font = new Font("Consolas", 8.5f),
             Location = new Point(2, 72),
-            Size = new Size(412, 210)
+            Size = new Size(436, 224),
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
         };
         p.Controls.AddRange(new Control[] { _progressTitle, _progressBar, _logBox });
         return p;
