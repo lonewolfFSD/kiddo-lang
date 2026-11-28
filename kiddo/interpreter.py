@@ -21,6 +21,17 @@ from kiddo.errors import (
     suggest_identifier,
 )
 from kiddo.parser import Parser
+from kiddo.py_bridge import (
+    KiddoPyCallable,
+    KiddoPyObject,
+    get_py_member,
+    invoke_py_callable,
+    is_python_module_available,
+    kiddo_to_py,
+    load_python_module,
+    py_to_kiddo,
+    set_py_member,
+)
 from kiddo.runtime import (
     KiddoBlueprint,
     KiddoBuiltin,
@@ -294,6 +305,14 @@ class Interpreter:
                 final_val = rhs if op == "=" else self._apply_binary_op(op[:-1], container[idx], rhs, span)
                 container[idx] = final_val
                 return
+            if isinstance(container, KiddoPyObject):
+                py_idx = kiddo_to_py(idx, runtime=self, span=target.index.span)
+                try:
+                    final_val = rhs if op == "=" else self._apply_binary_op(op[:-1], py_to_kiddo(container.obj[py_idx]), rhs, span)
+                    container.obj[py_idx] = kiddo_to_py(final_val, runtime=self, span=span)
+                except Exception as exc:
+                    raise KiddoRuntimeError(f"Python index assignment failed: {exc}", span=span) from exc
+                return
             raise KiddoTypeError(
                 f"Cannot assign by index on {kiddo_type_name(container)} (Note: Text is immutable).",
                 span=target.span,
@@ -313,6 +332,10 @@ class Interpreter:
                     raise KiddoIndexError(f"Map has no key '{target.member}'.", span=target.span)
                 final_val = rhs if op == "=" else self._apply_binary_op(op[:-1], obj[target.member], rhs, span)
                 obj[target.member] = final_val
+                return
+            if isinstance(obj, KiddoPyObject):
+                final_val = rhs if op == "=" else self._apply_binary_op(op[:-1], get_py_member(obj, target.member, target.span), rhs, span)
+                set_py_member(obj, target.member, final_val, self, target.span)
                 return
             raise KiddoTypeError(
                 f"Cannot set property '.{target.member}' on {kiddo_type_name(obj)}.",
@@ -436,6 +459,15 @@ class Interpreter:
         elif isinstance(col, (list, str)):
             items = list(col)
             is_map = False
+        elif isinstance(col, KiddoPyObject):
+            try:
+                items = [py_to_kiddo(el) for el in col.obj]
+                is_map = False
+            except TypeError as exc:
+                raise KiddoTypeError(
+                    f"Python object '{col.py_type_name}' is not iterable in 'repeat each'.",
+                    span=stmt.iterable.span,
+                ) from exc
         else:
             raise KiddoTypeError(
                 f"Cannot iterate over {kiddo_type_name(col)} in 'repeat each'.",
@@ -521,6 +553,10 @@ class Interpreter:
     def _resolve_module(self, module_spec: str, is_path: bool, span: SourceSpan) -> tuple[KiddoModule, str]:
         from kiddo.stdlib import AVAILABLE_MODULES, load_builtin_module
 
+        # Explicit Python import: `use "py:datetime" as dt` or `from "py:re" use search`
+        if module_spec.startswith("py:"):
+            return load_python_module(module_spec, span)
+
         # Check built-in module first when bare identifier
         if not is_path and module_spec in AVAILABLE_MODULES:
             mod = load_builtin_module(module_spec, self, span)
@@ -547,13 +583,15 @@ class Interpreter:
             target_path = find_installed_package_entry(module_spec, [cur_dir, self.base_dir])
 
         if target_path is None:
+            if is_python_module_available(module_spec):
+                return load_python_module(module_spec, span)
             if not is_path:
                 # Raise unknown built-in module error with stdlib suggestions
                 load_builtin_module(module_spec, self, span)
             raise KiddoRuntimeError(
                 f"Cannot find KIDDO module file '{module_spec}'.",
                 span=span,
-                hint=f"Checked '{cur_dir}' and '{self.base_dir}'. Make sure the '.kid' file exists.",
+                hint=f"Checked '{cur_dir}' and '{self.base_dir}'. Make sure the '.kid' file exists, or use 'py:<module>' for a Python library.",
             )
 
         cache_key = str(target_path)
@@ -735,6 +773,32 @@ class Interpreter:
             res = self._check_is(left, right, span)
             return res if op == "is" else (not res)
 
+        if isinstance(left, KiddoPyObject) or isinstance(right, KiddoPyObject):
+            py_l = kiddo_to_py(left, runtime=self, span=span)
+            py_r = kiddo_to_py(right, runtime=self, span=span)
+            try:
+                if op == "+":
+                    return py_to_kiddo(py_l + py_r)
+                if op == "-":
+                    return py_to_kiddo(py_l - py_r)
+                if op == "*":
+                    return py_to_kiddo(py_l * py_r)
+                if op == "/":
+                    return py_to_kiddo(py_l / py_r)
+                if op == "//":
+                    return py_to_kiddo(py_l // py_r)
+                if op == "%":
+                    return py_to_kiddo(py_l % py_r)
+                if op == "^":
+                    return py_to_kiddo(py_l ** py_r)
+                if op in ("<", "<=", ">", ">="):
+                    return bool(self._compare_ordered(op, py_l, py_r))
+            except Exception as exc:
+                raise KiddoRuntimeError(
+                    f"Python operator '{op}' failed between {kiddo_type_name(left)} and {kiddo_type_name(right)}: {exc}",
+                    span=span,
+                ) from exc
+
         if op == "+":
             if isinstance(left, str) or isinstance(right, str):
                 return format_value(left) + format_value(right)
@@ -825,6 +889,11 @@ class Interpreter:
         return a >= b
 
     def _check_membership(self, item: Any, container: Any, span: SourceSpan) -> bool:
+        if isinstance(container, KiddoPyObject):
+            try:
+                return bool(kiddo_to_py(item, runtime=self, span=span) in container.obj)
+            except Exception as exc:
+                raise KiddoRuntimeError(f"Python 'in' check failed: {exc}", span=span) from exc
         if isinstance(container, list):
             return any(kiddo_equals(item, el) for el in container)
         if isinstance(container, dict):
@@ -877,6 +946,11 @@ class Interpreter:
             )
 
     def _eval_index(self, target: Any, idx: Any, span: SourceSpan) -> Any:
+        if isinstance(target, KiddoPyObject):
+            try:
+                return py_to_kiddo(target.obj[kiddo_to_py(idx, runtime=self, span=span)])
+            except Exception as exc:
+                raise KiddoIndexError(f"Python index error on '{target.py_type_name}': {exc}", span=span) from exc
         if isinstance(target, (list, str)):
             i = self._resolve_list_index(target, idx, span)
             return target[i]
@@ -980,6 +1054,12 @@ class Interpreter:
                 hint=suggest_identifier(member, target.exports.keys()),
             )
 
+        if isinstance(target, KiddoPyObject):
+            return get_py_member(target, member, span)
+
+        if isinstance(target, KiddoPyCallable):
+            return get_py_member(KiddoPyObject(target.func), member, span)
+
         raise KiddoTypeError(
             f"Cannot access '.{member}' on {kiddo_type_name(target)}.",
             span=span,
@@ -1008,6 +1088,7 @@ class Interpreter:
             "pad_right": lambda width, ch=" ": s.ljust(int(width), str(ch)[0] if str(ch) else " "),
             "is_digit": lambda: s.isdigit(),
             "is_alpha": lambda: s.isalpha(),
+            "encode": lambda enc="utf-8": KiddoPyObject(s.encode(str(enc))),
             "length": lambda: len(s),
         }
         if member in methods:
@@ -1133,6 +1214,13 @@ class Interpreter:
                 raise self._attach_stack(
                     KiddoArgumentError(f"Invalid arguments passed to '{callee.name}()': {exc}", span=span)
                 ) from exc
+            finally:
+                self._call_stack.pop()
+
+        if isinstance(callee, KiddoPyCallable):
+            self._call_stack.append(StackFrame(callee.name, span))
+            try:
+                return invoke_py_callable(callee, pos_args, kw_args, self, span)
             finally:
                 self._call_stack.pop()
 

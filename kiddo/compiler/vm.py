@@ -21,6 +21,16 @@ from kiddo.errors import (
     suggest_identifier,
 )
 from kiddo.interpreter import MAX_CALL_DEPTH, Interpreter
+from kiddo.py_bridge import (
+    KiddoPyCallable,
+    KiddoPyObject,
+    invoke_py_callable,
+    is_python_module_available,
+    kiddo_to_py,
+    load_python_module,
+    py_to_kiddo,
+    set_py_member,
+)
 from kiddo.runtime import (
     KiddoBlueprint,
     KiddoBuiltin,
@@ -239,6 +249,11 @@ class VirtualMachine(Interpreter):
                     elif isinstance(container, dict):
                         self._validate_map_key(idx, span)
                         container[idx] = val
+                    elif isinstance(container, KiddoPyObject):
+                        try:
+                            container.obj[kiddo_to_py(idx, runtime=self, span=span)] = kiddo_to_py(val, runtime=self, span=span)
+                        except Exception as exc:
+                            raise KiddoRuntimeError(f"Python index assignment failed: {exc}", span=span) from exc
                     else:
                         raise KiddoTypeError(
                             f"Cannot assign by index on {kiddo_type_name(container)}.",
@@ -264,6 +279,8 @@ class VirtualMachine(Interpreter):
                         obj.fields[member] = val
                     elif isinstance(obj, dict):
                         obj[member] = val
+                    elif isinstance(obj, KiddoPyObject):
+                        set_py_member(obj, member, val, self, self._span_at(chunk, ip))
                     else:
                         raise KiddoTypeError(
                             f"Cannot set property '.{member}' on {kiddo_type_name(obj)}.",
@@ -342,6 +359,14 @@ class VirtualMachine(Interpreter):
                         stack.append(_VMIterator(items=list(col.items()), is_map=True))
                     elif isinstance(col, (list, str)):
                         stack.append(_VMIterator(items=list(col), is_map=False))
+                    elif isinstance(col, KiddoPyObject):
+                        try:
+                            stack.append(_VMIterator(items=[py_to_kiddo(el) for el in col.obj], is_map=False))
+                        except TypeError as exc:
+                            raise KiddoTypeError(
+                                f"Python object '{col.py_type_name}' is not iterable in 'repeat each'.",
+                                span=self._span_at(chunk, ip),
+                            ) from exc
                     else:
                         raise KiddoTypeError(
                             f"Cannot iterate over {kiddo_type_name(col)} in 'repeat each'.",
@@ -519,6 +544,13 @@ class VirtualMachine(Interpreter):
                 )
             return instance
 
+        if isinstance(callee, KiddoPyCallable):
+            self._call_stack.append(StackFrame(callee.name, span))
+            try:
+                return invoke_py_callable(callee, pos_args, kw_args, self, span)
+            finally:
+                self._call_stack.pop()
+
         if isinstance(callee, (KiddoBuiltin, KiddoFunction)):
             return super().call_value(callee, pos_args, kw_args, span)
 
@@ -609,6 +641,9 @@ class VirtualMachine(Interpreter):
     def _resolve_vm_module(self, module_spec: str, is_path: bool, span: SourceSpan) -> tuple[KiddoModule, str]:
         from kiddo.stdlib import AVAILABLE_MODULES, load_builtin_module
 
+        if module_spec.startswith("py:"):
+            return load_python_module(module_spec, span)
+
         if not is_path and module_spec in AVAILABLE_MODULES:
             return load_builtin_module(module_spec, self, span), module_spec
 
@@ -630,11 +665,14 @@ class VirtualMachine(Interpreter):
             target_path = find_installed_package_entry(module_spec, [cur_dir, self.base_dir])
 
         if target_path is None:
+            if is_python_module_available(module_spec):
+                return load_python_module(module_spec, span)
             if not is_path:
                 load_builtin_module(module_spec, self, span)
             raise KiddoRuntimeError(
                 f"Cannot find KIDDO module '{module_spec}'.",
                 span=span,
+                hint="Make sure the '.kid' file exists, or use 'py:<module>' for a Python library.",
             )
 
         cache_key = f"vm:{target_path}"

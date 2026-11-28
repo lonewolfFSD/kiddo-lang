@@ -169,6 +169,8 @@ def install_prelude(env: "Environment", interp: "Interpreter") -> None:
     def _length(value: Any) -> int:
         if isinstance(value, (list, str, dict)):
             return len(value)
+        if hasattr(value, "obj") and hasattr(value.obj, "__len__"):
+            return len(value.obj)
         raise KiddoTypeError(f"'length()' works on Lists, Text, and Maps, got {kiddo_type_name(value)}.")
 
     def _push(lst: Any, item: Any) -> int:

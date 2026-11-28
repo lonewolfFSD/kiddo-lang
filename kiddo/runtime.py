@@ -34,8 +34,12 @@ def normalize_number(value: int | float, span: Any = None) -> int | float:
 
 
 def is_truthy(value: Any) -> bool:
-    """In KIDDO, only `false` and `nothing` are falsy."""
-    return not (value is False or value is None)
+    """In KIDDO, only `false` and `nothing` are falsy (wrapped Python objects defer to `bool()`)."""
+    if value is False or value is None:
+        return False
+    if hasattr(value, "obj") and hasattr(value, "py_type_name"):
+        return bool(value.obj)
+    return True
 
 
 def parse_smart_input(raw: str) -> int | float | str:
@@ -72,6 +76,10 @@ def kiddo_type_name(value: Any) -> str:
         return "Module"
     if isinstance(value, KiddoType):
         return "Type"
+    if hasattr(value, "py_type_name"):
+        return f"Py({value.py_type_name})"
+    if hasattr(value, "func") and hasattr(value, "name"):
+        return "Function"
     return type(value).__name__
 
 
@@ -106,11 +114,17 @@ def format_value(value: Any, quote_strings: bool = False) -> str:
             f"{k}={format_value(v, quote_strings=True)}" for k, v in value.fields.items()
         )
         return f"<{value.blueprint.name} {fields_str}>".rstrip()
+    if hasattr(value, "obj") and hasattr(value, "py_type_name"):
+        return str(value.obj)
     return str(value)
 
 
 def kiddo_equals(a: Any, b: Any) -> bool:
     """Strict type-safe equality (`true == 1` is False, unlike raw Python!)."""
+    if hasattr(a, "obj") and hasattr(a, "py_type_name"):
+        a = a.obj
+    if hasattr(b, "obj") and hasattr(b, "py_type_name"):
+        b = b.obj
     if type(a) is bool or type(b) is bool:
         return type(a) is type(b) and a == b
     if is_number(a) and is_number(b):
