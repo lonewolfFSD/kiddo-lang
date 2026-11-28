@@ -2,7 +2,7 @@
   "name": "kiddo-lang",
   "displayName": "KIDDO Language Support (.kid)",
   "description": "Official KIDDO (.kid) language extension: file icons, syntax highlighting, auto-indent, autocomplete, snippets, Run/VM/Debug toolbar, and .exe builder.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "ItzAjx",
   "license": "MIT",
   "icon": "icons/kiddo-logo.png",
@@ -19,10 +19,21 @@
   },
   "categories": [
     "Programming Languages",
+    "Debuggers",
     "Snippets"
   ],
+  "keywords": [
+    "kiddo",
+    "kid",
+    "kidc",
+    "compiler",
+    "debugger",
+    "bytecode"
+  ],
   "activationEvents": [
-    "onLanguage:kiddo"
+    "onLanguage:kiddo",
+    "onDebugInitialConfigurations",
+    "onDebugResolve:kiddo"
   ],
   "main": "./extension.js",
   "contributes": {
@@ -164,6 +175,44 @@
         "command": "kiddo.runFile",
         "key": "f5",
         "when": "editorTextFocus && editorLangId == kiddo && !inDebugMode"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "kiddo",
+        "label": "KIDDO",
+        "languages": [
+          "kiddo"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to the .kid file to execute.",
+                "default": "${file}"
+              },
+              "vm": {
+                "type": "boolean",
+                "description": "Execute on the KIDDO Bytecode VM.",
+                "default": false
+              },
+              "stepDebug": {
+                "type": "boolean",
+                "description": "Launch the interactive KIDDO Step Debugger.",
+                "default": false
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "kiddo",
+            "request": "launch",
+            "name": "KIDDO: Run Current File",
+            "program": "${file}"
+          }
+        ]
       }
     ]
   }

@@ -160,6 +160,41 @@ function activate(context) {
     }
   );
   context.subscriptions.push(provider);
+
+  // 6. Run & Debug Sidebar Provider (prevents VS Code "@category:debuggers KIDDO" prompt!)
+  context.subscriptions.push(
+    vscode.debug.registerDebugConfigurationProvider("kiddo", {
+      provideDebugConfigurations() {
+        return [
+          {
+            type: "kiddo",
+            request: "launch",
+            name: "KIDDO: Run Current File",
+            program: "${file}"
+          }
+        ];
+      },
+      async resolveDebugConfiguration(_folder, config) {
+        const filePath = await resolveActiveKidFile();
+        if (!filePath) {
+          return undefined;
+        }
+        const hasBreakpoints = vscode.debug.breakpoints.some(
+          (bp) => bp.location && bp.location.uri && bp.location.uri.fsPath === filePath
+        );
+        if (!config.noDebug && (config.stepDebug || hasBreakpoints)) {
+          const dir = path.dirname(filePath);
+          const term = getOrCreateTerminal(dir);
+          term.show(true);
+          const escaped = filePath.replace(/"/g, '\\"');
+          term.sendText(`kiddo debug "${escaped}"`);
+        } else {
+          runInTerminal(filePath, config.vm ? "--vm" : "");
+        }
+        return undefined;
+      }
+    })
+  );
 }
 
 function deactivate() {}

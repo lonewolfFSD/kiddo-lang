@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://marketplace.visualstudio.com/items?itemName=ItzAjx.kiddo-lang"><img src="https://img.shields.io/badge/VS%20Code%20Marketplace-ItzAjx.kiddo--lang-7c3aed?logo=visualstudiocode" alt="VS Code Marketplace"></a>
-  <a href="dist/releases/KIDDO-Setup-v1.0.0.exe"><img src="https://img.shields.io/badge/Windows%20Setup-v1.0.0%20(.exe)-2ea043?logo=windows" alt="Windows Setup Wizard"></a>
+  <a href="dist/releases/KIDDO-Setup-v1.0.1.exe"><img src="https://img.shields.io/badge/Windows%20Setup-v1.0.1%20(.exe)-2ea043?logo=windows" alt="Windows Setup Wizard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
@@ -30,7 +30,7 @@ Most languages force beginners to memorize cryptic ceremony before writing their
 ## Installation
 
 ### Option 1 — Windows Graphical Setup Wizard (Recommended)
-1. Download **[`KIDDO-Setup-v1.0.0.exe`](dist/releases/KIDDO-Setup-v1.0.0.exe)**.
+1. Download **[`KIDDO-Setup-v1.0.1.exe`](dist/releases/KIDDO-Setup-v1.0.1.exe)**.
 2. Run the wizard — it installs the `kiddo` compiler & CLI onto your `PATH`, associates `.kid` files with the KIDDO purple **`K`** icon, creates a **KIDDO Studio** desktop shortcut, and installs the VS Code extension automatically.
 
 ### Option 2 — Visual Studio Code Extension

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kiddo-lang"
-version = "1.0.0"
+version = "1.0.1"
 description = "KIDDO Programming Language — Read it like English. Run anything for real."
 readme = "README.md"
 license = { file = "LICENSE" }

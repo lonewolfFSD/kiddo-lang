@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "installer_exe": "KIDDO-Setup-v1.0.0.exe",
-  "portable_zip": "KIDDO-Portable-v1.0.0.zip",
-  "vsix": "kiddo-lang-1.0.0.vsix"
+  "version": "1.0.1",
+  "installer_exe": "KIDDO-Setup-v1.0.1.exe",
+  "portable_zip": "KIDDO-Portable-v1.0.1.zip",
+  "vsix": "kiddo-lang-1.0.1.vsix"
 }
