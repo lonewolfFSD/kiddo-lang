@@ -1,5 +1,8 @@
 # KIDDO Changelog
 
+## v1.1.0 (2026-11-28)
+- v1.1.0: KIDDO Language Server (kiddo lsp), Auto-Formatter (kiddo fmt), and Zero-Python Standalone .exe Builder
+
 ## v1.0.1 (2026-11-28)
 - Add VS Code Debuggers category and native Run/Debug provider
 

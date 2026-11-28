@@ -351,6 +351,17 @@ def create_studio_server(
                     )
                 return
 
+            if route == "/api/format":
+                from kiddo.devtools.formatter import format_kiddo_source
+                src = str(body.get("source", ""))
+                fname = str(body.get("filename", "untitled.kid"))
+                try:
+                    formatted = format_kiddo_source(src, fname)
+                    self._send_json({"ok": True, "formatted": formatted})
+                except KiddoError as err:
+                    self._send_json({"ok": False, "error": err.message})
+                return
+
             if route == "/api/autocomplete":
                 src = str(body.get("source", ""))
                 prefix = str(body.get("line_prefix", ""))

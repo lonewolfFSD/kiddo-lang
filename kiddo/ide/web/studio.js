@@ -1392,6 +1392,19 @@
       } else if (e.ctrlKey && e.key.toLowerCase() === "j") {
         e.preventDefault();
         el("bottomPanel").classList.toggle("collapsed");
+      } else if (e.shiftKey && e.altKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        const tab = activeTab();
+        if (tab) {
+          apiPost("/api/format", { source: codeInput.value, filename: tab.name }).then((res) => {
+            if (res.ok && typeof res.formatted === "string" && res.formatted !== codeInput.value) {
+              codeInput.value = res.formatted;
+              markTabDirty();
+              renderEditorOverlay();
+              scheduleLint();
+            }
+          });
+        }
       } else if (e.key === "F5") {
         e.preventDefault();
         if (state.paused) apiPost("/api/debug/action", { action: "continue" });

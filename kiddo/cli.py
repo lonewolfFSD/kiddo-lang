@@ -32,6 +32,9 @@ CLI_SUBCOMMANDS = (
     "repl",
     "terminal",
     "debug",
+    "fmt",
+    "format",
+    "lsp",
     "highlight",
     "pkg",
     "upgrade",
@@ -307,19 +310,21 @@ def cmd_disasm(filepath: str, optimize: bool) -> int:
         return 1
 
 
-def cmd_build(filepath: str, out_path: Optional[str], optimize: bool) -> int:
+def cmd_build(filepath: str, out_path: Optional[str], optimize: bool, standalone: bool = True) -> int:
     path = _resolve_input_path(filepath)
     if path is None or _is_kidc_file(path):
         print(f"[Build Error] Could not find '.kid' source file '{filepath}'.", file=sys.stderr)
         return 1
     source = path.read_text(encoding="utf-8")
     try:
-        artifacts = build_standalone(path, output_path=out_path, optimize=optimize)
+        artifacts = build_standalone(path, output_path=out_path, optimize=optimize, standalone=standalone)
         print(f"Built KIDDO standalone artifacts for '{path.name}':")
         print(f"  Bytecode (.kidc) : {artifacts.kidc_path}")
         print(f"  Portable (.pyz)  : {artifacts.pyz_path}")
         if artifacts.exe_path is not None:
-            print(f"  Windows (.exe)   : {artifacts.exe_path}")
+            mode_tag = "Zero-Python Self-Contained .exe" if artifacts.bundled_runtime else "Lightweight Launcher .exe"
+            size_mb = artifacts.exe_path.stat().st_size / (1024 * 1024)
+            print(f"  Windows (.exe)   : {artifacts.exe_path} ({size_mb:.2f} MB — {mode_tag})")
         return 0
     except KiddoError as err:
         print(err.format_report(source, color=supports_color(sys.stderr)), file=sys.stderr)
@@ -327,6 +332,56 @@ def cmd_build(filepath: str, out_path: Optional[str], optimize: bool) -> int:
     except Exception as exc:
         print(f"[Build Error] {exc}", file=sys.stderr)
         return 1
+
+
+def cmd_fmt(targets: list[str], check_only: bool = False, to_stdout: bool = False) -> int:
+    from kiddo.devtools.formatter import format_kiddo_source, format_path
+
+    if to_stdout:
+        if not targets:
+            src = sys.stdin.read()
+            print(format_kiddo_source(src, "<stdin>"), end="")
+            return 0
+        p = _resolve_input_path(targets[0])
+        if p is None:
+            print(f"[Format Error] File not found: '{targets[0]}'.", file=sys.stderr)
+            return 1
+        src = p.read_text(encoding="utf-8")
+        try:
+            print(format_kiddo_source(src, str(p)), end="")
+            return 0
+        except KiddoError as err:
+            print(err.format_report(src, color=supports_color(sys.stderr)), file=sys.stderr)
+            return 1
+
+    paths = [Path(t) for t in targets] if targets else [Path.cwd()]
+    total_changed = 0
+    total_files = 0
+    for p in paths:
+        if not p.exists():
+            alt = _resolve_input_path(str(p))
+            if alt is None:
+                print(f"[Format Error] Path not found: '{p}'.", file=sys.stderr)
+                return 1
+            p = alt
+        try:
+            changed, checked = format_path(p, check_only=check_only)
+            total_changed += changed
+            total_files += checked
+        except KiddoError as err:
+            src = p.read_text(encoding="utf-8") if p.is_file() else None
+            print(err.format_report(src, color=supports_color(sys.stderr)), file=sys.stderr)
+            return 1
+
+    if check_only:
+        if total_changed > 0:
+            print(f"{total_changed} of {total_files} file(s) would be reformatted.", file=sys.stderr)
+            return 1
+        print(f"All {total_files} file(s) already formatted cleanly.")
+        return 0
+
+    print(f"Formatted {total_changed} file(s) ({total_files - total_changed} unchanged).")
+    return 0
 
 
 def cmd_native(filepath: str, emit_c: bool, emit_asm: bool) -> int:
@@ -395,6 +450,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     dbg_p.add_argument("file", help="Path to .kid source file")
     dbg_p.add_argument("-b", "--break", dest="breakpoints", type=int, action="append", default=[], help="Initial breakpoint line number")
 
+    # fmt / format
+    fmt_p = subparsers.add_parser("fmt", aliases=["format"], help="Auto-format .kid source files or directories")
+    fmt_p.add_argument("targets", nargs="*", help="Files or directories to format (defaults to current folder)")
+    fmt_p.add_argument("--check", action="store_true", help="Exit with code 1 if any file needs formatting")
+    fmt_p.add_argument("--stdout", action="store_true", help="Print formatted output to stdout without modifying file")
+
+    # lsp
+    subparsers.add_parser("lsp", help="Start the KIDDO Language Server (JSON-RPC 2.0 over stdio)")
+
     # highlight
     hl_p = subparsers.add_parser("highlight", help="Syntax-highlight a .kid file in the terminal")
     hl_p.add_argument("file", help="Path to .kid source file")
@@ -444,10 +508,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     dis_p.add_argument("file", help="Path to .kid or .kidc file")
     dis_p.add_argument("--no-opt", action="store_true", help="Disable optimizations (-O0)")
 
-    bld_p = subparsers.add_parser("build", help="Generate standalone executable (.exe / .pyz / .kidc)")
+    bld_p = subparsers.add_parser("build", help="Generate Zero-Python standalone executable (.exe / .pyz / .kidc)")
     bld_p.add_argument("file", help="Path to .kid source file")
     bld_p.add_argument("-o", "--output", help="Output executable path")
     bld_p.add_argument("--no-opt", action="store_true", help="Disable optimizations (-O0)")
+    bld_p.add_argument("--light", action="store_true", help="Emit lightweight .exe stub without bundling embedded Python runtime")
 
     nat_p = subparsers.add_parser("native", help="Experimental native machine-code explorer (C99 & x86-64 ASM)")
     nat_p.add_argument("file", help="Path to .kid source file")
@@ -499,6 +564,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     if parsed.command == "debug":
         return cmd_debug(parsed.file, parsed.breakpoints)
 
+    if parsed.command in ("fmt", "format"):
+        return cmd_fmt(parsed.targets, check_only=parsed.check, to_stdout=parsed.stdout)
+
+    if parsed.command == "lsp":
+        from kiddo.devtools.lsp import KiddoLanguageServer
+        return KiddoLanguageServer().serve_forever()
+
     if parsed.command == "highlight":
         return cmd_highlight(parsed.file, no_lines=parsed.no_lines)
 
@@ -519,7 +591,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         return cmd_disasm(parsed.file, optimize=optimize)
 
     if parsed.command == "build":
-        return cmd_build(parsed.file, parsed.output, optimize=optimize)
+        return cmd_build(parsed.file, parsed.output, optimize=optimize, standalone=not getattr(parsed, "light", False))
 
     if parsed.command == "native":
         return cmd_native(parsed.file, emit_c=parsed.emit_c, emit_asm=parsed.emit_asm)
