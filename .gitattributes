@@ -1,0 +1,27 @@
+# ============================================================================
+# KIDDO (.kid) — Git & GitHub Linguist Configuration
+# ============================================================================
+
+# Normalize source text files to LF in Git index
+* text=auto
+*.kid text eol=lf
+
+# GitHub Linguist: Highlight .kid files on GitHub right now and count them in repo stats.
+# (Once github-linguist/linguist merges KIDDO natively, remove `linguist-language=Python`
+# so GitHub displays the native purple `#7c3aed` KIDDO badge automatically!)
+*.kid linguist-detectable=true linguist-language=Python
+
+# Exclude generated installers/packages and docs from skewing repo language stats
+dist/** linguist-generated=true
+SPEC.md linguist-documentation=true
+COMPILER_ARCHITECTURE.md linguist-documentation=true
+ROADMAP.md linguist-documentation=true
+CONTRIBUTING.md linguist-documentation=true
+
+# Protect binary bytecode, icons, and installers from line-ending conversion
+*.kidc binary
+*.exe binary
+*.vsix binary
+*.zip binary
+*.ico binary
+*.png binary

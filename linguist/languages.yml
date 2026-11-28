@@ -1,0 +1,14 @@
+# Paste alphabetically under `KIDDO:` inside `lib/linguist/languages.yml`
+# in https://github.com/github-linguist/linguist (then run `bundle exec script/update-ids`).
+
+KIDDO:
+  type: programming
+  color: "#7c3aed"
+  extensions:
+  - ".kid"
+  interpreters:
+  - kiddo
+  tm_scope: source.kiddo
+  ace_mode: text
+  aliases:
+  - kiddo
