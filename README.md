@@ -202,6 +202,8 @@ kiddo upgrade
 
 ---
 
-## License
+## License & Code Signing
 
 Released under the [MIT License](LICENSE). Created by **Arijit Chakraborty** ([@lonewolfFSD](https://github.com/lonewolfFSD)).
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
