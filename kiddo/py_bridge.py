@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import numbers
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, Optional
 
@@ -68,10 +69,14 @@ def is_python_module_available(module_name: str) -> bool:
 
 def py_to_kiddo(value: Any) -> Any:
     """Convert a Python return value into the most natural KIDDO runtime value."""
-    if value is None or isinstance(value, (bool, str)):
+    if value is None or isinstance(value, str):
         return value
-    if isinstance(value, (int, float)):
-        return normalize_number(value)
+    if type(value).__name__ in ("bool", "bool_"):
+        return bool(value)
+    if isinstance(value, numbers.Integral):
+        return int(value)
+    if isinstance(value, numbers.Real):
+        return normalize_number(float(value))
     if isinstance(value, (KiddoPyObject, KiddoPyCallable, KiddoModule, KiddoFunction, KiddoBuiltin, VMFunction)):
         return value
     if isinstance(value, list):

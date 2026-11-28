@@ -18,6 +18,7 @@ Issues = "https://github.com/lonewolfFSD/kiddo-lang/issues"
 
 [project.scripts]
 kiddo = "kiddo.cli:main"
+kid = "kiddo.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["kiddo*"]

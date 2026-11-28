@@ -241,6 +241,7 @@ def main() -> int:
             [csc, "/nologo", "/optimize+", "/target:exe", *icon_flag, f"/out:{bin_dir / 'kiddo.exe'}", str(cli_cs)],
             check=True, capture_output=True,
         )
+        shutil.copy2(bin_dir / "kiddo.exe", bin_dir / "kid.exe")
         subprocess.run(
             [csc, "/nologo", "/optimize+", "/target:winexe", *icon_flag, f"/out:{bin_dir / 'KiddoStudio.exe'}", str(ide_cs)],
             check=True, capture_output=True,

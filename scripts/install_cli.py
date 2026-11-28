@@ -89,10 +89,13 @@ def install_global_cli() -> None:
                 res = subprocess.run(cmd, capture_output=True, text=True)
                 if res.returncode != 0:
                     raise RuntimeError(f"Failed compiling kiddo.exe:\n{res.stdout}\n{res.stderr}")
-            print(f"  Installed global CLI executable: {target_exe}")
+            kid_exe = scripts_dir / "kid.exe"
+            shutil.copy2(target_exe, kid_exe)
+            print(f"  Installed global CLI executables: {target_exe} & {kid_exe}")
         else:
             target_cmd = scripts_dir / "kiddo.cmd"
             target_cmd.write_text(f'@echo off\n"{py_exe}" "{kiddo_entry}" %*\n', encoding="utf-8")
+            (scripts_dir / "kid.cmd").write_text(f'@echo off\n"{py_exe}" "{kiddo_entry}" %*\n', encoding="utf-8")
             print(f"  Installed global CLI launcher: {target_cmd}")
 
         # 3. Associate `.kid` files with the KIDDO icon in Windows File Explorer

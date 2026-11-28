@@ -95,6 +95,22 @@ conn.close()
         self.assertEqual(interp_out, expected)
         self.assertEqual(vm_out, expected)
 
+    def test_4_kid_install_routes_python_and_kiddo_packages(self) -> None:
+        from unittest.mock import patch
+        from kiddo.cli import _is_kiddo_package_spec, main as cli_main
+
+        self.assertTrue(_is_kiddo_package_spec("algorithms"))
+        self.assertFalse(_is_kiddo_package_spec("opencv-python"))
+
+        with patch("subprocess.run") as mock_run:
+            mock_run.return_value.returncode = 0
+            rc = cli_main(["install", "opencv-python<5"])
+            self.assertEqual(rc, 0)
+            called_cmd = mock_run.call_args[0][0]
+            self.assertIn("pip", called_cmd)
+            self.assertIn("install", called_cmd)
+            self.assertIn("opencv-python<5", called_cmd)
+
 
 if __name__ == "__main__":
     unittest.main()

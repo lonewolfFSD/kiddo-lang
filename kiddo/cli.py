@@ -35,6 +35,9 @@ CLI_SUBCOMMANDS = (
     "fmt",
     "format",
     "lsp",
+    "install",
+    "uninstall",
+    "pip",
     "highlight",
     "pkg",
     "upgrade",
@@ -384,6 +387,80 @@ def cmd_fmt(targets: list[str], check_only: bool = False, to_stdout: bool = Fals
     return 0
 
 
+def _is_kiddo_package_spec(spec: str) -> bool:
+    from kiddo.devtools.pkg import local_registry_dir
+    from kiddo.devtools.registry_packages import OFFICIAL_PACKAGES
+
+    if spec in OFFICIAL_PACKAGES:
+        return True
+    if spec.endswith(".kid") or (spec.startswith(("http://", "https://")) and spec.endswith(".kid")):
+        return True
+    p = Path(spec)
+    if p.exists() and ((p.is_dir() and (p / "kiddo.json").exists()) or p.suffix == ".kid"):
+        return True
+    if (local_registry_dir() / spec / "kiddo.json").exists():
+        return True
+    return False
+
+
+def cmd_install(raw_args: list[str]) -> int:
+    """Install KIDDO packages OR Python libraries (`kid install opencv-python`, `kid install algorithms`)."""
+    import subprocess
+
+    if not raw_args:
+        pm = PackageManager()
+        if pm.manifest_path.exists():
+            pm.install()
+            return 0
+        req_txt = Path.cwd() / "requirements.txt"
+        if req_txt.is_file():
+            return subprocess.run([sys.executable, "-m", "pip", "install", "-r", str(req_txt)]).returncode
+        print("Usage: kid install <package-name> [more-packages...]", file=sys.stderr)
+        print("Examples: kid install opencv-python   |   kid install algorithms   |   kid install \"opencv-python<5\"", file=sys.stderr)
+        return 1
+
+    # Pass pip flags (e.g. -r, -U, --upgrade) or versioned specs straight to pip
+    if any(a.startswith("-") or any(op in a for op in ("==", "<", ">", "~=", "!=")) for a in raw_args):
+        return subprocess.run([sys.executable, "-m", "pip", "install", *raw_args]).returncode
+
+    kiddo_specs = [a for a in raw_args if _is_kiddo_package_spec(a)]
+    py_specs = [a for a in raw_args if not _is_kiddo_package_spec(a)]
+
+    rc = 0
+    if kiddo_specs:
+        pm = PackageManager()
+        for spec in kiddo_specs:
+            pm.install(spec)
+    if py_specs:
+        rc = subprocess.run([sys.executable, "-m", "pip", "install", *py_specs]).returncode
+    return rc
+
+
+def cmd_uninstall(raw_args: list[str]) -> int:
+    import subprocess
+
+    if not raw_args:
+        print("Usage: kid uninstall <package-name>", file=sys.stderr)
+        return 1
+
+    pm = PackageManager()
+    installed_kiddo = {p["name"] for p in pm.list_installed()}
+    kiddo_specs = [a for a in raw_args if a in installed_kiddo]
+    py_specs = [a for a in raw_args if a not in installed_kiddo]
+
+    for spec in kiddo_specs:
+        pm.remove(spec)
+    if py_specs:
+        return subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", *py_specs]).returncode
+    return 0
+
+
+def cmd_pip(raw_args: list[str]) -> int:
+    import subprocess
+
+    return subprocess.run([sys.executable, "-m", "pip", *raw_args]).returncode
+
+
 def cmd_native(filepath: str, emit_c: bool, emit_asm: bool) -> int:
     path = _resolve_input_path(filepath)
     if path is None or _is_kidc_file(path):
@@ -403,6 +480,14 @@ def cmd_native(filepath: str, emit_c: bool, emit_asm: bool) -> int:
 
 def main(argv: Optional[list[str]] = None) -> int:
     args_list = list(argv if argv is not None else sys.argv[1:])
+
+    if args_list:
+        if args_list[0] == "install":
+            return cmd_install(args_list[1:])
+        if args_list[0] == "uninstall":
+            return cmd_uninstall(args_list[1:])
+        if args_list[0] == "pip":
+            return cmd_pip(args_list[1:])
 
     if args_list and not args_list[0].startswith("-") and args_list[0] not in CLI_SUBCOMMANDS:
         if args_list[0].endswith((".kid", ".kidc")) or Path(args_list[0]).exists():
