@@ -359,8 +359,8 @@ internal static class KiddoSetupProgram
             try { SetProcessDPIAware(); } catch { }
         }
 
-        // Headless --silent mode for automated testing & `kiddo upgrade`
-        if (Array.IndexOf(args, "--silent") >= 0)
+        // Headless --silent mode for automated testing, Microsoft Store, & `kiddo upgrade`
+        if (Array.IndexOf(args, "--silent") >= 0 || Array.IndexOf(args, "/silent") >= 0 || Array.IndexOf(args, "/S") >= 0)
         {
             string customDir = null;
             for (int i = 0; i < args.Length - 1; i++)
@@ -372,8 +372,8 @@ internal static class KiddoSetupProgram
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Programs", "Kiddo"
             );
-            string py = InstallerEngine.FindPythonExe();
-            if (py == null) { Console.Error.WriteLine("Python 3.10+ required."); return 1; }
+            string py = InstallerEngine.FindOrExtractPythonExe(dest, Console.WriteLine);
+            if (py == null) { Console.Error.WriteLine("Python 3.10+ runtime unavailable."); return 1; }
             return InstallerEngine.RunInstall(
                 py,
                 dest,
@@ -396,6 +396,34 @@ internal static class KiddoSetupProgram
 
 internal static class InstallerEngine
 {
+    internal static string FindOrExtractPythonExe(string destDir, Action<string> onLog)
+    {
+        string existing = FindPythonExe();
+        if (existing != null) return existing;
+
+        try
+        {
+            string rtDir = Path.Combine(destDir, "runtime");
+            string rtPy = Path.Combine(rtDir, "python.exe");
+            if (!File.Exists(rtPy))
+            {
+                using (Stream res = Assembly.GetExecutingAssembly().GetManifestResourceStream("runtime.zip"))
+                {
+                    if (res == null) return null;
+                    if (onLog != null) onLog("Extracting bundled self-contained Python runtime...");
+                    Directory.CreateDirectory(rtDir);
+                    string tmpZip = Path.Combine(Path.GetTempPath(), "kiddo_rt_" + Guid.NewGuid().ToString("N") + ".zip");
+                    using (FileStream fs = File.Create(tmpZip)) res.CopyTo(fs);
+                    ZipFile.ExtractToDirectory(tmpZip, rtDir);
+                    File.Delete(tmpZip);
+                }
+            }
+            if (File.Exists(rtPy)) return rtPy;
+        }
+        catch { }
+        return null;
+    }
+
     internal static string FindPythonExe()
     {
         string[] cmds = new[] { "python", "python3" };
@@ -1094,7 +1122,7 @@ internal sealed class SetupWizardForm : Form
 
         Thread worker = new Thread(() =>
         {
-            string py = InstallerEngine.FindPythonExe();
+            string py = InstallerEngine.FindOrExtractPythonExe(destDir, AppendLog);
             if (py == null)
             {
                 DialogResult dr = DialogResult.No;
@@ -1213,8 +1241,11 @@ def build_friend_installer() -> dict[str, Path]:
 
     # 2. Compile Graphical Windows Setup Wizard `KIDDO-Setup-v<version>.exe`
     if os.name == "nt":
+        from kiddo.compiler.packager import get_or_build_windows_embed_runtime
+
         csc = shutil.which("csc") or r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
         cs_code = WIZARD_EXE_CS.replace("__VERSION__", __version__)
+        rt_info = get_or_build_windows_embed_runtime(include_gui=True)
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
             cs_file = t / "SetupWizard.cs"
@@ -1224,6 +1255,12 @@ def build_friend_installer() -> dict[str, Path]:
             cs_file.write_text(cs_code, encoding="utf-8")
             shutil.copy2(portable_zip, res_zip)
             shutil.copy2(icons["png"], res_logo)
+
+            extra_resources = []
+            if rt_info is not None:
+                res_rt = t / "runtime.zip"
+                shutil.copy2(rt_info[0], res_rt)
+                extra_resources.append(f"/resource:{res_rt},runtime.zip")
 
             cmd = [
                 str(csc),
@@ -1238,6 +1275,7 @@ def build_friend_installer() -> dict[str, Path]:
                 f"/out:{setup_exe}",
                 f"/resource:{res_zip},kiddo_bundle.zip",
                 f"/resource:{res_logo},logo.png",
+                *extra_resources,
                 str(cs_file),
             ]
             res = subprocess.run(cmd, capture_output=True, text=True)
