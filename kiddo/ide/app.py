@@ -11,7 +11,9 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import threading
+import time
 import webbrowser
 from pathlib import Path
 from typing import Optional
@@ -20,6 +22,14 @@ from kiddo.ide.server import create_studio_server
 from kiddo.ide.tk_app import KiddoStudioApp
 
 __all__ = ["KiddoStudioApp", "launch_ide"]
+
+
+def _ensure_valid_stdio() -> None:
+    """Ensure `sys.stdout` / `sys.stderr` are valid writable streams under `pythonw.exe`."""
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 
 def _find_chromium_app_binary() -> Optional[str]:
@@ -45,6 +55,8 @@ def _find_chromium_app_binary() -> Optional[str]:
 
 
 def launch_ide(path_arg: Optional[str] = None) -> int:
+    _ensure_valid_stdio()
+
     workspace = Path.cwd()
     initial_file: Optional[Path] = None
 
@@ -80,7 +92,24 @@ def launch_ide(path_arg: Optional[str] = None) -> int:
                 "--disable-features=TranslateUI",
             ]
             proc = subprocess.Popen(cmd)
-            proc.wait()
+
+            # Note: On Windows, Edge/Chrome may hand off `--app=` to an already-running
+            # browser broker process (e.g. Startup Boost or a second Studio window) and
+            # exit `proc` immediately (<50ms). Wait for the app window to connect over HTTP
+            # first, then keep the server alive until the window closes (`sendBeacon` or
+            # heartbeat timeout).
+            startup_deadline = time.monotonic() + 30.0
+            while not state.client_connected and time.monotonic() < startup_deadline:
+                if state.shutdown_event.wait(timeout=0.1):
+                    break
+
+            if state.client_connected:
+                while not state.shutdown_event.wait(timeout=1.0):
+                    idle_secs = time.monotonic() - state.last_heartbeat
+                    if proc.poll() is not None and state.active_requests == 0 and idle_secs > 75.0:
+                        break
+            elif proc.poll() is None:
+                proc.wait()
         else:
             print(f"KIDDO Studio running at {url} (Press Ctrl+C to stop)")
             webbrowser.open(url)

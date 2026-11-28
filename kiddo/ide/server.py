@@ -14,6 +14,7 @@ import mimetypes
 import queue
 import socket
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
@@ -50,6 +51,38 @@ class StudioState:
             color=False,
         )
         self._lock = threading.Lock()
+        self._state_lock = threading.Lock()
+        self.client_connected: bool = False
+        self.last_heartbeat: float = time.monotonic()
+        self.active_requests: int = 0
+        self.shutdown_event = threading.Event()
+        self._activity_seq: int = 0
+
+    def note_request_start(self, is_close_beacon: bool = False) -> None:
+        with self._state_lock:
+            if not is_close_beacon:
+                self.client_connected = True
+                self.last_heartbeat = time.monotonic()
+                self._activity_seq += 1
+                self.active_requests += 1
+
+    def note_request_end(self, is_close_beacon: bool = False) -> None:
+        with self._state_lock:
+            if not is_close_beacon:
+                self.active_requests = max(0, self.active_requests - 1)
+                self.last_heartbeat = time.monotonic()
+
+    def schedule_graceful_close(self, delay: float = 1.5) -> None:
+        with self._state_lock:
+            seq_snapshot = self._activity_seq
+
+        def _verify_window_closed() -> None:
+            time.sleep(delay)
+            with self._state_lock:
+                if self._activity_seq == seq_snapshot and self.active_requests == 0:
+                    self.shutdown_event.set()
+
+        threading.Thread(target=_verify_window_closed, daemon=True).start()
 
     def build_tree(self, directory: Optional[Path] = None, depth: int = 0) -> list[dict[str, Any]]:
         target = directory or self.workspace_dir
@@ -181,9 +214,22 @@ def create_studio_server(
             self.wfile.write(data)
 
         def do_GET(self) -> None:
+            state.note_request_start()
+            try:
+                self._do_GET_inner()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+            finally:
+                state.note_request_end()
+
+        def _do_GET_inner(self) -> None:
             parsed = urlparse(self.path)
             route = parsed.path
             qs = parse_qs(parsed.query)
+
+            if route == "/api/ping":
+                self._send_json({"ok": True})
+                return
 
             if route in ("/", "/index.html"):
                 self._serve_static("index.html")
@@ -267,8 +313,23 @@ def create_studio_server(
             self.send_error(404, "Unknown route")
 
         def do_POST(self) -> None:
+            is_close = urlparse(self.path).path == "/api/window-closed"
+            state.note_request_start(is_close_beacon=is_close)
+            try:
+                self._do_POST_inner()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+            finally:
+                state.note_request_end(is_close_beacon=is_close)
+
+        def _do_POST_inner(self) -> None:
             route = urlparse(self.path).path
             body = self._read_json_body()
+
+            if route == "/api/window-closed":
+                state.schedule_graceful_close(delay=1.5)
+                self._send_json({"ok": True})
+                return
 
             if route == "/api/lint":
                 src = str(body.get("source", ""))

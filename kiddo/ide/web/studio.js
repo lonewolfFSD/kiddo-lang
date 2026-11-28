@@ -763,7 +763,10 @@
       : (running ? "Running..." : "Ready");
   }
 
+  let windowUnloading = false;
+
   async function pollBackendEvents() {
+    if (windowUnloading) return;
     try {
       const data = await apiGet("/api/poll?wait=0.25");
       for (const ev of data.events || []) {
@@ -815,7 +818,9 @@
     } catch (_err) {
       // Server shutting down or momentary reconnect
     }
-    setTimeout(pollBackendEvents, 35);
+    if (!windowUnloading) {
+      setTimeout(pollBackendEvents, 35);
+    }
   }
 
   function renderDebugSnapshot(snap) {
@@ -1463,6 +1468,19 @@
         content: '# Welcome to KIDDO Studio!\nname = ask("What is your name? ")\nrepeat 3 times:\n    show("Hello {name} #{current}!")\n'
       });
     }
+
+    window.addEventListener("pagehide", () => {
+      windowUnloading = true;
+      try {
+        navigator.sendBeacon("/api/window-closed", "{}");
+      } catch (_err) {}
+    });
+
+    setInterval(() => {
+      if (!windowUnloading) {
+        fetch("/api/ping", { cache: "no-store" }).catch(() => {});
+      }
+    }, 3000);
 
     pollBackendEvents();
   }

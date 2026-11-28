@@ -214,6 +214,21 @@ class TestPhase6IDE(unittest.TestCase):
                 if not poll_res["running"] and seen_out:
                     break
             self.assertEqual(seen_out, ["Studio VM OK"])
+
+            # 5. Verify heartbeat & window-close lifecycle (prevents Edge handoff 127.0.0.1 error)
+            self.assertTrue(state.client_connected)
+            ping_res = json.loads(urllib.request.urlopen(f"{base_url}/api/ping", timeout=5).read().decode("utf-8"))
+            self.assertTrue(ping_res["ok"])
+
+            # Refresh scenario: window-closed followed immediately by a ping cancels shutdown
+            state.schedule_graceful_close(delay=0.2)
+            urllib.request.urlopen(f"{base_url}/api/ping", timeout=5).read()
+            time.sleep(0.3)
+            self.assertFalse(state.shutdown_event.is_set())
+
+            # Real close scenario: window-closed with no new requests triggers shutdown_event
+            state.schedule_graceful_close(delay=0.15)
+            self.assertTrue(state.shutdown_event.wait(timeout=1.5))
         finally:
             state.runner.stop()
             server.shutdown()
