@@ -1,0 +1,67 @@
+{
+  "Repeat Times": {
+    "prefix": "repeat",
+    "body": [
+      "repeat ${1:5} times:",
+      "    ${2:show(current)}"
+    ],
+    "description": "Counted repeat loop"
+  },
+  "Repeat Range": {
+    "prefix": "repeatto",
+    "body": [
+      "repeat ${1:1} to ${2:10}:",
+      "    ${3:show(current)}"
+    ],
+    "description": "Inclusive range repeat loop"
+  },
+  "Repeat Each": {
+    "prefix": "repeateach",
+    "body": [
+      "repeat each ${1:item} in ${2:items}:",
+      "    ${3:show(item)}"
+    ],
+    "description": "Iterate over List, Map, or Text"
+  },
+  "Define Function": {
+    "prefix": "define",
+    "body": [
+      "define ${1:name}(${2:params}):",
+      "    ${3:return nothing}"
+    ],
+    "description": "Define a KIDDO function"
+  },
+  "Blueprint Class": {
+    "prefix": "blueprint",
+    "body": [
+      "blueprint ${1:Player}:",
+      "    define setup(${2:name}):",
+      "        me.${2:name} = ${2:name}",
+      "",
+      "    define ${3:greet}():",
+      "        show(\"Hello from {me.${2:name}}!\")"
+    ],
+    "description": "Define a KIDDO OOP blueprint"
+  },
+  "Choose When": {
+    "prefix": "choose",
+    "body": [
+      "choose ${1:value}:",
+      "    when ${2:\"A\"}:",
+      "        ${3:show(\"Matched!\")}",
+      "    otherwise:",
+      "        ${4:show(\"Fallback\")}"
+    ],
+    "description": "Multi-way choose matching"
+  },
+  "Try Catch": {
+    "prefix": "try",
+    "body": [
+      "try:",
+      "    ${1:# risky code}",
+      "catch err:",
+      "    show(\"Error: {err}\")"
+    ],
+    "description": "Friendly error handling block"
+  }
+}

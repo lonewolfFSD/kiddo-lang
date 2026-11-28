@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kiddo-lang"
+version = "1.0.0"
+description = "KIDDO Programming Language — Read it like English. Run anything for real."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "Arijit Chakraborty" }]
+
+[project.urls]
+Homepage = "https://github.com/lonewolfFSD/kiddo-lang"
+Repository = "https://github.com/lonewolfFSD/kiddo-lang.git"
+Issues = "https://github.com/lonewolfFSD/kiddo-lang/issues"
+
+[project.scripts]
+kiddo = "kiddo.cli:main"

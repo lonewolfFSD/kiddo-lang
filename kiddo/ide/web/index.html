@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KIDDO Studio</title>
+  <link rel="icon" type="image/png" href="/static/logo.png">
+  <link rel="stylesheet" href="/static/studio.css">
+</head>
+<body>
+  <!-- Top Command & Menu Bar (VS Code Modern Header) -->
+  <header class="titlebar">
+    <div class="titlebar-left">
+      <div class="app-mark" aria-hidden="true">
+        <img src="/static/logo.png" width="18" height="18" alt="" style="display:block">
+      </div>
+      <nav class="menubar" aria-label="Application menu">
+        <button type="button" class="menu-btn" id="btnNewFile" title="New .kid File (Ctrl+N)">New File</button>
+        <button type="button" class="menu-btn" id="btnOpenFolder" title="Open Workspace Folder">Open Folder</button>
+        <button type="button" class="menu-btn" id="btnSaveFile" title="Save Active File (Ctrl+S)">Save</button>
+        <button type="button" class="menu-btn" id="btnBuildExeMenu" title="Build Standalone .exe (F7)">Build .exe</button>
+      </nav>
+    </div>
+
+    <div class="titlebar-center">
+      <button type="button" class="command-center-btn" id="btnCommandPalette" title="Quick Open &amp; Command Palette (Ctrl+Shift+P or Ctrl+P)">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>
+        </svg>
+        <span id="commandCenterTitle">Kiddo — Search files or run commands (Ctrl+P)</span>
+      </button>
+    </div>
+
+    <div class="titlebar-right">
+      <button type="button" class="icon-btn" id="btnToggleSidebar" title="Toggle Primary Side Bar (Ctrl+B)" aria-label="Toggle Side Bar">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5A1.5 1.5 0 0 1 3.5 1h9A1.5 1.5 0 0 1 14 2.5v11a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 13.5v-11zM6 2H3.5a.5.5 0 0 0-.5.5v11a.5.5 0 0 0 .5.5H6V2zm1 12h5.5a.5.5 0 0 0 .5-.5v-11a.5.5 0 0 0-.5-.5H7v12z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btnToggleBottom" title="Toggle Panel (Ctrl+J)" aria-label="Toggle Panel">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5A1.5 1.5 0 0 1 3.5 1h9A1.5 1.5 0 0 1 14 2.5v11a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 13.5v-11zM3.5 2a.5.5 0 0 0-.5.5V10h10V2.5a.5.5 0 0 0-.5-.5h-9zM13 11H3v2.5a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V11z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workbench Grid -->
+  <div class="workbench" id="workbench">
+    <!-- Far-Left Activity Bar -->
+    <aside class="activitybar" aria-label="Activity Bar">
+      <div class="activity-top">
+        <button type="button" class="activity-btn active" data-view="explorer" title="Explorer (Ctrl+Shift+E)" aria-label="Explorer">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </button>
+        <button type="button" class="activity-btn" data-view="search" title="Search Files (Ctrl+Shift+F)" aria-label="Search">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.35" y2="16.35"/></svg>
+        </button>
+        <button type="button" class="activity-btn" data-view="debug" title="Run and Debug (Ctrl+Shift+D)" aria-label="Run and Debug">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="6 3 19 12 6 21 6 3"/></svg>
+        </button>
+        <button type="button" class="activity-btn" data-view="packages" title="KIDDO Packages (Ctrl+Shift+X)" aria-label="Packages">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button type="button" class="activity-btn" data-view="compiler" title="Bytecode, IR &amp; Native Inspector" aria-label="Compiler Inspector">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+        </button>
+      </div>
+      <div class="activity-bottom">
+        <button type="button" class="activity-btn" id="btnShortcutsHelp" title="Keyboard Shortcuts &amp; Commands" aria-label="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Primary Sidebar -->
+    <aside class="sidebar scroller" id="sidebar">
+      <!-- View 1: Explorer -->
+      <section class="sidebar-view active" id="view-explorer">
+        <div class="sidebar-header">
+          <span>EXPLORER</span>
+          <div class="sidebar-actions">
+            <button type="button" class="icon-btn-sm" id="btnSideNewFile" title="New .kid File">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M9.5 1.1l3.4 3.5.1.4v2h-1V6H8V2H3v11h4v1H2.5l-.5-.5v-12l.5-.5h6.7l.3.1zM9 2v3h2.9L9 2zm4 14h-1v-3H9v-1h3V9h1v3h3v1h-3v3z"/></svg>
+            </button>
+            <button type="button" class="icon-btn-sm" id="btnSideNewFolder" title="New Folder">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M14.5 3H7.71l-.85-.85L6.51 2h-5l-.5.5v11l.5.5h7v-1H2V3h4.29l.85.85.36.15H14v3h1V3.5l-.5-.5zm-.5 10h-1v-3h-3V9h3V6h1v3h3v1h-3v3z"/></svg>
+            </button>
+            <button type="button" class="icon-btn-sm" id="btnSideRefresh" title="Refresh Explorer">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M13.451 5.609l-.579-.939-1.068.812-.076.094c-.335.415-.927 1.341-1.124 2.876l-.021.165.033.163.071.345c0 1.654-1.346 3-3 3-.795 0-1.545-.311-2.107-.868-.563-.567-.873-1.317-.873-2.111 0-1.431 1.007-2.632 2.351-2.929v2.056l2.528-2.528L7.058 3.22v1.894c-2.229.318-3.951 2.229-3.951 4.544 0 1.227.479 2.38 1.348 3.249.869.869 2.022 1.348 3.249 1.348 2.536 0 4.6-2.064 4.6-4.6 0-.198-.014-.393-.039-.584.197-1.129.66-1.825.922-2.15l.264-.312z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="workspace-section-header">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M5.7 13.7L5 13l4.6-4.6L5 3.7l.7-.7 5 5v.7l-5 5z" transform="rotate(90 8 8)"/></svg>
+          <span id="workspaceLabel">KIDDO</span>
+        </div>
+        <div class="file-tree scroller" id="fileTree" role="tree"></div>
+      </section>
+
+      <!-- View 2: Search -->
+      <section class="sidebar-view" id="view-search">
+        <div class="sidebar-header"><span>SEARCH</span></div>
+        <div class="sidebar-pad">
+          <input type="search" class="vscode-input" id="fileSearchInput" placeholder="Filter workspace files...">
+        </div>
+        <div class="search-results scroller" id="searchResults"></div>
+      </section>
+
+      <!-- View 3: Run & Debug -->
+      <section class="sidebar-view" id="view-debug">
+        <div class="sidebar-header">
+          <span>RUN AND DEBUG</span>
+          <div class="sidebar-actions">
+            <button type="button" class="btn-primary-xs" id="btnStartDebugSide">Start Debug (F6)</button>
+          </div>
+        </div>
+        <div class="debug-toolbar" id="debugStepBar">
+          <button type="button" class="dbg-step-btn" data-act="continue" title="Continue (F5)" disabled>▶</button>
+          <button type="button" class="dbg-step-btn" data-act="next" title="Step Over (F10)" disabled>↷</button>
+          <button type="button" class="dbg-step-btn" data-act="step" title="Step Into (F11)" disabled>⤵</button>
+          <button type="button" class="dbg-step-btn" data-act="out" title="Step Out (Shift+F11)" disabled>⤴</button>
+          <button type="button" class="dbg-step-btn stop" id="btnDebugStopSide" title="Stop (Shift+F5)" disabled>■</button>
+        </div>
+        <div class="debug-status-pill" id="debugStatusLabel">Idle — click line gutter to toggle ● breakpoints</div>
+
+        <div class="debug-section">
+          <div class="section-subhead">VARIABLES</div>
+          <div class="debug-vars scroller" id="debugVarsList">
+            <div class="muted-empty">Not paused in debugger</div>
+          </div>
+        </div>
+
+        <div class="debug-section">
+          <div class="section-subhead">WATCH / EVALUATE</div>
+          <div class="sidebar-pad">
+            <input type="text" class="vscode-input" id="debugWatchInput" placeholder="Expression (e.g. answer * 2) ↵">
+            <div class="watch-output" id="debugWatchResult"></div>
+          </div>
+        </div>
+
+        <div class="debug-section">
+          <div class="section-subhead">CALL STACK</div>
+          <div class="debug-stack scroller" id="debugStackList"></div>
+        </div>
+      </section>
+
+      <!-- View 4: KIDDO Packages (Extensions style) -->
+      <section class="sidebar-view" id="view-packages">
+        <div class="sidebar-header"><span>KIDDO PACKAGES</span></div>
+        <div class="packages-list scroller" id="packagesList"></div>
+      </section>
+
+      <!-- View 5: Compiler & Bytecode Inspector -->
+      <section class="sidebar-view" id="view-compiler">
+        <div class="sidebar-header">
+          <span>COMPILER INSPECTOR</span>
+          <button type="button" class="btn-primary-xs" id="btnRefreshCompiler">Compile</button>
+        </div>
+        <div class="compiler-mode-tabs">
+          <button type="button" class="comp-tab active" data-target="bytecode">Bytecode</button>
+          <button type="button" class="comp-tab" data-target="ir">Linear IR</button>
+          <button type="button" class="comp-tab" data-target="asm">x86-64</button>
+          <button type="button" class="comp-tab" data-target="c99">C99</button>
+        </div>
+        <div class="compiler-stats" id="compilerStatsBar">Click Compile to inspect live output</div>
+        <pre class="compiler-code scroller" id="compilerCodeView"></pre>
+      </section>
+    </aside>
+
+    <!-- Vertical Resizer Handle -->
+    <div class="resizer-v" id="sidebarResizer" aria-hidden="true"></div>
+
+    <!-- Main Editor + Bottom Panel Column -->
+    <main class="editor-column">
+      <!-- Editor Group -->
+      <div class="editor-group" id="editorGroup">
+        <!-- Tab Bar + Right Action Icons (Exact VS Code Layout!) -->
+        <div class="tabbar-row">
+          <div class="tabs-strip scroller-x" id="tabsStrip" role="tablist"></div>
+          <div class="editor-actions">
+            <button type="button" class="action-icon run" id="btnRun" title="Run KIDDO File (F5)" aria-label="Run KIDDO File">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5-9-5.5zm1 1.85L11.1 8 5 11.65V4.35z"/></svg>
+            </button>
+            <button type="button" class="action-icon vm" id="btnRunVM" title="Compile &amp; Run on Bytecode VM (Ctrl+F5)" aria-label="Run on Bytecode VM">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M9.5 1L3 9h4.5l-1 6L13 7H8.5l1-6z"/></svg>
+            </button>
+            <button type="button" class="action-icon debug" id="btnDebugTop" title="Debug KIDDO File (F6)" aria-label="Debug KIDDO File">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M11 6V5a3 3 0 0 0-6 0v1H3v1h1.05c.05.52.18 1.02.38 1.48L3 9.9V11h2.15A4.98 4.98 0 0 0 8 12a4.98 4.98 0 0 0 2.85-1H13V9.9l-1.43-1.42c.2-.46.33-.96.38-1.48H13V6h-2zm-5-1a2 2 0 1 1 4 0v1H6V5zm5 2.5c0 1.93-1.34 3.5-3 3.5S5 9.43 5 7.5V7h6v.5z"/></svg>
+            </button>
+            <button type="button" class="action-icon stop" id="btnStop" title="Stop Execution (Shift+F5)" aria-label="Stop Execution" disabled>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="1.2"/></svg>
+            </button>
+            <span class="action-divider"></span>
+            <button type="button" class="action-icon" id="btnInspectBC" title="Open Bytecode Disassembly (F8)" aria-label="Inspect Bytecode">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h5v5H2V2zm1 1v3h3V3H3zm6-1h5v5H9V2zm1 1v3h3V3h-3zM2 9h5v5H2V9zm1 1v3h3v-3H3zm6 0h1v4H9v-4zm2 0h3v1h-3v-1zm0 3h3v1h-3v-1z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Breadcrumbs Bar -->
+        <div class="breadcrumbs" id="breadcrumbsBar">
+          <span class="crumb-folder" id="crumbFolder">workspace</span>
+          <span class="crumb-sep">›</span>
+          <span class="crumb-file" id="crumbFile">untitled.kid</span>
+        </div>
+
+        <!-- Code Surface: Gutter + Layered Editor + Minimap -->
+        <div class="editor-stage">
+          <div class="gutter" id="lineGutter" aria-hidden="true"></div>
+
+          <div class="code-canvas" id="codeCanvas">
+            <div class="active-line-bar" id="activeLineBar"></div>
+            <div class="debug-line-bar" id="debugLineBar"></div>
+            <div class="error-line-bar" id="errorLineBar"></div>
+            <pre class="code-highlight scroller" id="codeHighlight" aria-hidden="true"></pre>
+            <textarea
+              class="code-input scroller"
+              id="codeInput"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              autocorrect="off"
+              wrap="off"
+              aria-label="KIDDO Code Editor"
+            ></textarea>
+
+            <!-- Floating Autocomplete Widget -->
+            <div class="autocomplete-box" id="autocompleteBox" hidden></div>
+          </div>
+
+          <!-- VS Code Minimap -->
+          <canvas class="minimap" id="minimapCanvas" width="74" height="500" title="Code Minimap"></canvas>
+        </div>
+      </div>
+
+      <!-- Horizontal Resizer Handle -->
+      <div class="resizer-h" id="panelResizer" aria-hidden="true"></div>
+
+      <!-- Bottom Panel (Problems | Output | Debug Console | Terminal) -->
+      <section class="bottom-panel" id="bottomPanel" aria-label="Bottom Panel">
+        <div class="panel-header">
+          <div class="panel-tabs" role="tablist">
+            <button type="button" class="panel-tab" data-panel="problems">
+              PROBLEMS <span class="badge" id="problemsBadge">0</span>
+            </button>
+            <button type="button" class="panel-tab active" data-panel="output">OUTPUT</button>
+            <button type="button" class="panel-tab" data-panel="terminal">TERMINAL</button>
+          </div>
+          <div class="panel-tools">
+            <button type="button" class="icon-btn-sm" id="btnClearPanel" title="Clear Active Panel">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M10 3h3v1h-1v9l-1 1H4l-1-1V4H2V3h3V2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1zM9 2H6v1h3V2zM4 13h7V4H4v9zm2-8H5v7h1V5zm2 0H7v7h1V5zm2 0H9v7h1V5z"/></svg>
+            </button>
+            <button type="button" class="icon-btn-sm" id="btnClosePanel" title="Hide Panel">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 8.707l3.646 3.647.708-.707L8.707 8l3.647-3.646-.707-.708L8 7.293 4.354 3.646l-.707.708L7.293 8l-3.646 3.646.707.708L8 8.707z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel 1: Problems -->
+        <div class="panel-body scroller" id="panel-problems">
+          <div class="muted-empty" id="problemsList">No problems have been detected in the workspace.</div>
+        </div>
+
+        <!-- Panel 2: Output + Interactive ask() Prompt -->
+        <div class="panel-body active" id="panel-output">
+          <div class="output-stream scroller" id="outputStream"></div>
+          <div class="ask-prompt-bar" id="askPromptBar" hidden>
+            <span class="ask-badge">INPUT REQUIRED</span>
+            <span class="ask-prompt-label" id="askPromptLabel"></span>
+            <input type="text" class="ask-input" id="askInput" placeholder="Type value and press Enter...">
+            <button type="button" class="btn-primary-xs" id="btnSubmitAsk">Enter ↵</button>
+          </div>
+        </div>
+
+        <!-- Panel 3: Interactive KIDDO Terminal -->
+        <div class="panel-body terminal-split" id="panel-terminal">
+          <div class="terminal-main">
+            <div class="terminal-log scroller" id="terminalLog"></div>
+            <div class="terminal-input-row">
+              <span class="term-ps" id="termPromptPath">PS E:\Kiddo&gt; kiddo&gt;</span>
+              <input type="text" class="term-input" id="terminalInput" placeholder="Type KIDDO code (e.g. show(2 ^ 10)), :vars, :pkg search, or :help">
+            </div>
+          </div>
+          <aside class="terminal-sessions" aria-label="Terminal Sessions">
+            <div class="term-session active">
+              <span class="term-dot"></span> KIDDO
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bottom Status Bar -->
+  <footer class="statusbar">
+    <div class="status-left">
+      <button type="button" class="status-item" id="statusDiagnostics" title="View Problems">
+        <span class="status-err" id="statusErrCount">⊗ 0</span>
+        <span class="status-warn">⚠ 0</span>
+      </button>
+      <span class="status-item" id="statusRunnerState">Ready</span>
+    </div>
+    <div class="status-right">
+      <span class="status-item" id="statusCursor">Ln 1, Col 1</span>
+      <span class="status-item">Spaces: 4</span>
+      <span class="status-item">UTF-8</span>
+      <span class="status-item lang-badge">{ } KIDDO</span>
+    </div>
+  </footer>
+
+  <!-- Native Modal Dialog 1: Quick Open / Command Palette (Ctrl+P / Ctrl+Shift+P) -->
+  <dialog id="paletteDialog" class="vscode-dialog palette-dialog" closedby="any" aria-labelledby="paletteHeading">
+    <div class="dialog-head">
+      <h1 id="paletteHeading" class="sr-only">Command Palette and Quick Open</h1>
+      <input type="text" class="vscode-input" id="paletteInput" placeholder="Type file name to open, or '>' for KIDDO commands..." autofocus>
+      <button type="button" class="icon-btn-sm" id="btnClosePalette" aria-label="Close Command Palette">✕</button>
+    </div>
+    <div class="palette-list scroller" id="paletteList"></div>
+  </dialog>
+
+  <!-- Native Modal Dialog 2: Create File / Folder or Open Folder -->
+  <dialog id="promptDialog" class="vscode-dialog" closedby="any" aria-labelledby="promptDialogTitle">
+    <form method="dialog" id="promptDialogForm">
+      <div class="dialog-title-row">
+        <h1 id="promptDialogTitle">New KIDDO File</h1>
+        <button type="submit" value="cancel" class="icon-btn-sm" aria-label="Close">✕</button>
+      </div>
+      <p class="dialog-desc" id="promptDialogDesc">Enter relative path inside your workspace:</p>
+      <input type="text" class="vscode-input" id="promptDialogInput" autofocus>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="btn-secondary">Cancel</button>
+        <button type="submit" value="confirm" class="btn-primary">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/studio.js"></script>
+</body>
+</html>

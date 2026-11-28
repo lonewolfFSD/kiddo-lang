@@ -1,0 +1,169 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "KIDDO",
+  "scopeName": "source.kiddo",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#declarations" },
+    { "include": "#keywords" },
+    { "include": "#constants" },
+    { "include": "#builtins" },
+    { "include": "#numbers" },
+    { "include": "#operators" },
+    { "include": "#calls" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.kiddo",
+          "begin": "###",
+          "end": "###"
+        },
+        {
+          "name": "comment.line.number-sign.kiddo",
+          "match": "#.*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.triple.double.kiddo",
+          "begin": "\"\"\"",
+          "end": "\"\"\"",
+          "patterns": [{ "include": "#interpolation" }, { "include": "#escapes" }]
+        },
+        {
+          "name": "string.quoted.double.kiddo",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [{ "include": "#interpolation" }, { "include": "#escapes" }]
+        },
+        {
+          "name": "string.quoted.single.kiddo",
+          "begin": "'",
+          "end": "'",
+          "patterns": [{ "include": "#escapes" }]
+        }
+      ]
+    },
+    "interpolation": {
+      "name": "meta.embedded.line.kiddo",
+      "begin": "(?<!\\\\)\\{",
+      "beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.kiddo" } },
+      "end": "\\}",
+      "endCaptures": { "0": { "name": "punctuation.section.embedded.end.kiddo" } },
+      "patterns": [
+        { "include": "#keywords" },
+        { "include": "#constants" },
+        { "include": "#builtins" },
+        { "include": "#numbers" },
+        { "include": "#operators" }
+      ]
+    },
+    "escapes": {
+      "name": "constant.character.escape.kiddo",
+      "match": "\\\\[ntr\\\\\"'{}]"
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(define)\\s+([a-zA-Z_][a-zA-Z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.function.kiddo" },
+            "2": { "name": "entity.name.function.kiddo" }
+          }
+        },
+        {
+          "match": "\\b(blueprint)\\s+([a-zA-Z_][a-zA-Z0-9_]*)(?:\\s+(from)\\s+([a-zA-Z_][a-zA-Z0-9_]*))?",
+          "captures": {
+            "1": { "name": "storage.type.class.kiddo" },
+            "2": { "name": "entity.name.type.class.kiddo" },
+            "3": { "name": "keyword.control.inherit.kiddo" },
+            "4": { "name": "entity.other.inherited-class.kiddo" }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.kiddo",
+          "match": "\\b(if|else|choose|when|otherwise|repeat|times|to|step|while|forever|each|in|as|stop|skip|return|try|catch|always|fail|use|from)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.kiddo",
+          "match": "\\b(and|or|not|is)\\b"
+        },
+        {
+          "name": "storage.type.function.kiddo",
+          "match": "\\b(define|blueprint)\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.kiddo",
+          "match": "\\b(true|false|nothing)\\b"
+        },
+        {
+          "name": "variable.language.special.kiddo",
+          "match": "\\b(current|me)\\b"
+        },
+        {
+          "name": "support.type.kiddo",
+          "match": "\\b(Number|Text|Boolean|List|Map|Nothing|Function)\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.kiddo",
+          "match": "\\b(show|ask|ask_text|debug|last_error|assert_true|number|text|bool|list|type_of|format_num|copy_of|length|push|pop|insert|remove_at|find_index|contains|count_of|unique|flat|zip|keys|values|entries|get|has_key|remove_key|merge|sort|reverse|map|filter|reduce|any_true|all_true|range_list|min|max|sum|average|median|abs|round|random|pick|upper|lower|title_case|trim|trim_left|trim_right|split|lines|chars|join|replace|starts_with|ends_with|find|pad_left|pad_right|is_digit|is_alpha|char_code|from_char_code|json_parse|json_text)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.kiddo",
+          "match": "\\b0[xX][0-9a-fA-F_]+\\b"
+        },
+        {
+          "name": "constant.numeric.binary.kiddo",
+          "match": "\\b0[bB][01_]+\\b"
+        },
+        {
+          "name": "constant.numeric.octal.kiddo",
+          "match": "\\b0[oO][0-7_]+\\b"
+        },
+        {
+          "name": "constant.numeric.kiddo",
+          "match": "\\b[0-9][0-9_]*(?:\\.[0-9_]+)?(?:[eE][+-]?[0-9_]+)?\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.kiddo",
+          "match": "(//=|\\+=|-=|\\*=|/=|%=|//|==|!=|<=|>=|\\+|-|\\*|/|%|\\^|=|<|>)"
+        }
+      ]
+    },
+    "calls": {
+      "patterns": [
+        {
+          "match": "\\b([a-zA-Z_][a-zA-Z0-9_]*)\\s*(?=\\()",
+          "captures": {
+            "1": { "name": "entity.name.function.call.kiddo" }
+          }
+        }
+      ]
+    }
+  }
+}

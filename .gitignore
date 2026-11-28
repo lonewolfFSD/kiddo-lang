@@ -1,0 +1,27 @@
+# Byte-compiled / cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local environment & editor folders
+.venv/
+venv/
+ENV/
+.vscode/
+.idea/
+
+# Temporary test outputs & scratch artifacts
+todos.json
+*.tmp
+
+# Local user-compiled binaries in dist/ (keep official release installer & version feed!)
+dist/*
+!dist/releases/
+!dist/releases/**
+!dist/kiddo-lang-1.*.vsix

@@ -1,0 +1,170 @@
+{
+  "name": "kiddo-lang",
+  "displayName": "KIDDO Language Support (.kid)",
+  "description": "Official KIDDO (.kid) language extension: file icons, syntax highlighting, auto-indent, autocomplete, snippets, Run/VM/Debug toolbar, and .exe builder.",
+  "version": "1.0.0",
+  "publisher": "ItzAjx",
+  "license": "MIT",
+  "icon": "icons/kiddo-logo.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lonewolfFSD/kiddo-lang.git"
+  },
+  "homepage": "https://github.com/lonewolfFSD/kiddo-lang",
+  "bugs": {
+    "url": "https://github.com/lonewolfFSD/kiddo-lang/issues"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "activationEvents": [
+    "onLanguage:kiddo"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "kiddo",
+        "aliases": [
+          "KIDDO",
+          "kiddo"
+        ],
+        "extensions": [
+          ".kid"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/kiddo-file.png",
+          "dark": "./icons/kiddo-file.png"
+        }
+      },
+      {
+        "id": "kiddo-bytecode",
+        "aliases": [
+          "KIDDO Bytecode"
+        ],
+        "extensions": [
+          ".kidc"
+        ],
+        "icon": {
+          "light": "./icons/kidc-file.svg",
+          "dark": "./icons/kidc-file.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "kiddo",
+        "scopeName": "source.kiddo",
+        "path": "./syntaxes/kiddo.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "kiddo",
+        "path": "./snippets/kiddo.code-snippets"
+      }
+    ],
+    "configurationDefaults": {
+      "[kiddo]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 4,
+        "editor.detectIndentation": false
+      }
+    },
+    "commands": [
+      {
+        "command": "kiddo.runFile",
+        "title": "Run KIDDO File",
+        "category": "KIDDO",
+        "icon": "$(play)"
+      },
+      {
+        "command": "kiddo.runVM",
+        "title": "Run KIDDO File on Bytecode VM",
+        "category": "KIDDO",
+        "icon": "$(zap)"
+      },
+      {
+        "command": "kiddo.debugFile",
+        "title": "Debug KIDDO File (Step Debugger)",
+        "category": "KIDDO",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "kiddo.disassemble",
+        "title": "Show KIDDO Bytecode Disassembly",
+        "category": "KIDDO",
+        "icon": "$(file-binary)"
+      },
+      {
+        "command": "kiddo.buildExe",
+        "title": "Build Standalone .exe from KIDDO File",
+        "category": "KIDDO",
+        "icon": "$(package)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "when": "resourceLangId == kiddo",
+          "command": "kiddo.runFile",
+          "group": "navigation@1"
+        },
+        {
+          "when": "resourceLangId == kiddo",
+          "command": "kiddo.runVM",
+          "group": "navigation@2"
+        },
+        {
+          "when": "resourceLangId == kiddo",
+          "command": "kiddo.debugFile",
+          "group": "navigation@3"
+        }
+      ],
+      "editor/context": [
+        {
+          "when": "resourceLangId == kiddo",
+          "command": "kiddo.runFile",
+          "group": "1_kiddo@1"
+        },
+        {
+          "when": "resourceLangId == kiddo",
+          "command": "kiddo.runVM",
+          "group": "1_kiddo@2"
+        },
+        {
+          "when": "resourceLangId == kiddo",
+          "command": "kiddo.debugFile",
+          "group": "1_kiddo@3"
+        },
+        {
+          "when": "resourceLangId == kiddo",
+          "command": "kiddo.disassemble",
+          "group": "1_kiddo@4"
+        },
+        {
+          "when": "resourceLangId == kiddo",
+          "command": "kiddo.buildExe",
+          "group": "1_kiddo@5"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "kiddo.runFile",
+        "key": "ctrl+alt+n",
+        "when": "editorTextFocus && editorLangId == kiddo"
+      },
+      {
+        "command": "kiddo.runFile",
+        "key": "f5",
+        "when": "editorTextFocus && editorLangId == kiddo && !inDebugMode"
+      }
+    ]
+  }
+}
